@@ -84,9 +84,9 @@ Scale: ≈22 px/kHz at this size (14075 at y≈290, 14025 at y≈1388).
 
 ## 3. Architecture — what it's built with  [draft]
 
-**USER INPUT (pending).** Recommended: **Python 3.13 + Tkinter** (standard library: Canvas for the map, ttk for the controls, clipboard built in) with `asyncio`/threads for I/O, `requests` for POTA, `pytest` for tests, `Pillow` for window capture and measurement. Alternative: PySide6 (Qt), which gives smoother anti-aliased text but adds a ~70 MB dependency.
+**USER INPUT (answered 2026-12-07): Python 3.13 + Tkinter.** Recommended: **Python 3.13 + Tkinter** (standard library: Canvas for the map, ttk for the controls, clipboard built in) with `asyncio`/threads for I/O, `urllib` (stdlib) for POTA, `pytest` for tests, `Pillow` for window capture and measurement. Alternative: PySide6 (Qt), which gives smoother anti-aliased text but adds a ~70 MB dependency.
 
-**Platform (Windows 11) needs.** Python 3.13 venv (`python -V`), Tk 8.6 (`import tkinter`), `pip install requests pytest pillow` (`pytest --version`), git and gh (already PASS).
+**Platform (Windows 11) needs.** Python 3.13 venv (`python -V`), Tk 8.6 (`import tkinter`), `pip install pytest pillow` (`pytest --version`), git and gh (already PASS).
 
 - **RULE:** Keep the app responsive, never stuck waiting on data or input.
 
