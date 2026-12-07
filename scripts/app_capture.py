@@ -1,0 +1,95 @@
+"""Capture the real app window and measure it against specs/screen_list.json.
+
+  python scripts/app_capture.py                 # simulators (offline), default + resized
+  python scripts/app_capture.py --live          # live NC7J + POTA (≤45 s, foreground)
+
+Runs the app, waits `--seconds` for data, captures the window at its opening size
+(defaults) and at a resized size, saves PNGs under tests/fixtures/captures/, and prints
+the pixel-measured PASS/FAIL table for the opening size. Live mode: wait 30 s between
+NC7J logins; if NC7J answers "retry in N seconds", wait N s.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+import tkinter as tk
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from panadapter.app import App  # noqa: E402
+from panadapter.config import Config  # noqa: E402
+from tools.measure_layout import capture_window, compare, measure  # noqa: E402
+
+OUT = ROOT / "tests" / "fixtures" / "captures"
+
+
+def pump(root: tk.Tk, seconds: float) -> None:
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        root.update()
+        time.sleep(0.03)
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--live", action="store_true")
+    p.add_argument("--seconds", type=float, default=None)
+    p.add_argument("--resized", default="320x800")
+    a = p.parse_args(argv)
+    seconds = a.seconds if a.seconds is not None else (35.0 if a.live else 6.0)
+    OUT.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ")
+    tag = "live" if a.live else "sim"
+    sims = []
+    root = tk.Tk()
+    if a.live:
+        app = App(root, Config())
+    else:
+        from sim.arcluster_sim import ArClusterSim
+        from sim.pota_sim import PotaSim
+        cl, po = ArClusterSim(rate=20, loop=True).start(), PotaSim(restamp=True).start()
+        sims = [cl, po]
+        app = App(root, Config(), ("127.0.0.1", cl.port), po.url)
+    app.start()
+    t0 = time.monotonic()
+    try:
+        pump(root, seconds)
+        shots = {}
+        shots["open"] = capture_window("DX Spotter")
+        root.geometry(a.resized)
+        pump(root, 1.5)
+        shots["resized"] = capture_window("DX Spotter")
+    finally:
+        app.stop()
+        pump(root, 0.5)
+        root.destroy()
+        for s in sims:
+            s.close()
+    ref = json.loads((ROOT / "specs" / "screen_list.json").read_text(encoding="utf-8"))
+    rc = 0
+    for name, im in shots.items():
+        path = OUT / f"app_{tag}_{name}_{stamp}.png"
+        im.save(path)
+        m = measure(im)
+        print(f"== {name}: {im.size[0]}x{im.size[1]}  saved {path.relative_to(ROOT)}")
+        print("   measured:", json.dumps(m))
+        if name == "open":
+            rows = compare(m, ref)
+            fails = [r for r in rows if not r[3]]
+            for k, r, g, ok in rows:
+                if not ok:
+                    print(f"   FAIL {k:22} ref={r} got={g}")
+            print(f"   screen list: {len(rows) - len(fails)}/{len(rows)} PASS")
+            rc = 1 if fails else 0
+    print(f"elapsed {time.monotonic() - t0:.1f} s; rbn/pota spots drawn at capture: "
+          f"{sum(d.source == 'rbn' for d in app.drawn)}/{sum(d.source == 'pota' for d in app.drawn)}")
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main())

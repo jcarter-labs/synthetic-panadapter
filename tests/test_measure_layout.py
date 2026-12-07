@@ -80,3 +80,14 @@ def test_capture_real_tk_window():
     assert w >= 320 and h >= 240  # client area plus frame, at any DPI ≥ 100 %
     red = sum(1 for x in range(0, w, 4) for y in range(0, h, 4) if im.getpixel((x, y)) == (255, 0, 0))
     assert red > 0.5 * (w // 4) * (h // 4)
+
+
+def test_measure_with_too_few_ticks_has_no_scale():
+    im = Image.new("RGB", (300, 800), (243, 246, 250))
+    d = ImageDraw.Draw(im)
+    d.rectangle([10, 100, 290, 780], fill=(255, 255, 255))
+    d.rectangle([60, 120, 62, 760], fill=(180, 190, 204))
+    for y in (120, 760):
+        d.rectangle([52, y, 58, y], fill=(133, 149, 170))
+    m = measure(im)
+    assert m["left_ticks"] == [120, 760] and "px_per_khz" not in m

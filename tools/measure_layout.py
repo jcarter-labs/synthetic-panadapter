@@ -123,9 +123,9 @@ def measure(im: Image.Image) -> dict:
     tl = [y for y in range(m["axis_y"][0], m["axis_y"][1] + 1) if sum(_dark(px[x, y]) for x in range(ax - 9, ax - 2)) >= 6]
     m["left_ticks"] = [round((a + b) / 2) for a, b in _runs([y in tl for y in range(H)], 1)]
     t = m["left_ticks"]
-    if len(t) >= 3:
+    inner = t[1:-1]
+    if len(inner) >= 2:
         # inner ticks are every 10 kHz; spacing → px per kHz
-        inner = t[1:-1]
         step = (inner[-1] - inner[0]) / (len(inner) - 1)
         m["px_per_khz"] = round(step / 10, 3)
         m["span_khz"] = round((t[-1] - t[0]) / (step / 10), 2)
