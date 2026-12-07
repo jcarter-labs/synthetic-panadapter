@@ -1,0 +1,92 @@
+# NC7J dxc.ng7m.com:7373 login N6YU-6 band 15 m start 20261207T1938Z
+[  0.1] +---------------------------------------------------------------------+
+[  0.1] Welcome to NC7J, running AR-Cluster 6.6.247.28.
+[  0.1] Node uptime: 0.19:28:15
+[  0.1] +---------------------------------------------------------------------+
+[  0.1] !          Warning: This system may only be accessed by Radio         !
+[  0.1] !      Amateurs using their real callsigns and in accordance with     !
+[  0.1] !              their jurisdiction's licensing conditions.             !
+[  0.1] !                                                                     !
+[  0.1] !          Connections and activity are logged and monitored.         !
+[  0.1] +---------------------------------------------------------------------+
+[  0.1] !           AR-Cluster documentation: https://arcluster.org           !
+[  0.1] +---------------------------------------------------------------------+
+[  0.1] Enter your callsign
+[  0.1] 
+[  0.1] login:
+[  0.1] >>> N6YU-6
+[  0.2] Hello  N6YU-6
+[  0.2] You are logged in to NC7J, running AR-Cluster 6.6.247.28.
+[  0.2] 
+[  0.2] Type Help for available commands.
+[  0.2] For human spots from North America, plus spots for your callsign:
+[  0.2] Set Dx Filter Not Skimmer and SpotterCont=NA or Call=N6YU-6
+[  0.2] 
+[  0.2] With the above example filter, when you call CQ, spots for your
+[  0.2] callsign can show where your signal is being heard, including
+[  0.2] reports from CW skimmers.
+[  0.2] 
+[  0.2] AR-Cluster documentation: https://arcluster.org
+[  0.2] N6YU-6 de NC7J 07-Dec 1938Z arc6>
+# phase options
+[  6.3] >>> show/dx/options
+[  6.5] DX configuration options:
+[  6.5]    Count: 20
+[  6.5]    Filter: set dx filter Not Skimmer AND SpotterCont = NA
+[  6.5]    Mode: FILTER
+[  6.5]    Output: ON
+[  6.5]    Beacon output: ON
+[  6.5]    Comment Options:
+[  6.5] N6YU-6 de NC7J 07-Dec 1938Z arc6>
+# phase A
+[  9.5] >>> set dx filter band=15
+[  9.8] DX filter set to: band = 15
+[  9.8] N6YU-6 de NC7J 07-Dec 1938Z arc6>
+[ 10.0] DX de K1RA-4-#:  21034.2  N6CHU        CW 31 dB 24 WPM CQ             1938Z
+[ 14.5] DX de K3GMQ-#:   21034.2  N6CHU        CW 13 dB 24 WPM CQ             1938Z
+[ 17.5] DX de K1HTV-4-#: 21034.2  N6CHU        CW 25 dB 24 WPM CQ             1938Z
+[ 18.3] DX de VE6WZ-4-#: 21034.2  N6CHU        CW 16 dB 24 WPM CQ             1938Z
+# phase B
+[ 21.8] >>> set dx filter band=15 AND SkimDupe
+[ 22.0] DX filter set to: band = 15 AND SkimDupe
+[ 22.0] N6YU-6 de NC7J 07-Dec 1938Z arc6>
+[ 22.3] DX de PJ4WW-#:   21150.0  CS3B         CW 7 dB 22 WPM NCDXF B         1938Z
+[ 29.5] DX de K1RA-#:    21150.0  LU4AA        CW 2 dB 22 WPM NCDXF B         1938Z
+# phase C
+[ 34.1] >>> set dx filter band=15 AND (Spotter=W6YX-# OR Spotter=W6YX OR Spotter=AK6RI-1-# OR Spotter=AK6RI-1 OR Spotter=N6TV-# OR Spotter=N6TV)
+[ 34.2] DX filter set to: band = 15 AND (Spotter=[W6YX-#,W6YX,AK6RI-1-#,AK6RI-1,N6TV-#,N6TV])
+[ 34.2] N6YU-6 de NC7J 07-Dec 1939Z arc6>
+# phase restore
+[ 44.4] >>> set dx filter
+[ 44.5] DX de K3LR-#:     7034.5  WA0I         CW 28 dB 24 WPM CQ             1939Z
+[ 44.5] DX de IK4VET-#:   3509.0  HA8WY        CW 21 dB 22 WPM CQ             1939Z
+[ 44.5] DX filter cleared.
+[ 44.5] N6YU-6 de NC7J 07-Dec 1939Z arc6>
+[ 44.8] DX de AC0C-1-#:   7034.5  WA0I         CW 36 dB 24 WPM CQ             1939Z
+[ 44.8] DX de KC4YVA-#:  14034.0  N5OT         CW 30 dB 15 WPM CQ             1939Z
+[ 44.8] DX de W1NT-6-#:  14035.0  N5MI         CW 34 dB 25 WPM CQ             1939Z
+[ 44.8] DX de W1NT-6-#:  18080.0  W0PMO        CW 15 dB 21 WPM CQ             1939Z
+[ 44.8] DX de W1NT-6-#:   7033.6  N3RD         CW 36 dB 25 WPM CQ             1939Z
+[ 44.8] DX de SQ5J-#:     3511.0  SM6CVX       CW 22 dB 24 WPM CQ             1939Z
+[ 44.8] DX de W3DAN-#:    7033.6  N3RD         CW 53 dB 25 WPM CQ             1939Z
+[ 45.0] DX de VE4EV-#:   21034.2  N6CHU        CW 10 dB 24 WPM CQ             1939Z
+[ 45.3] DX de YO2CK-#:    3511.0  SM6CVX       CW 8 dB 24 WPM CQ              1939Z
+[ 45.3] DX de HA1VHF-#:   3530.0  II2ZME/9     CW 27 dB 30 WPM CQ             1939Z
+[ 45.5] DX de K3FEF-#:   21036.0  KW5CW        CW 7 dB 22 WPM CQ              1939Z
+[ 45.5] DX de K3FEF-#:   18072.7  KX4CW        CW 23 dB 19 WPM CQ             1939Z
+[ 46.0] DX de AA4PA-#:    7033.6  N3RD         CW 34 dB 25 WPM CQ             1939Z
+[ 46.0] DX de N9CO-#:     7033.6  N3RD         CW 33 dB 25 WPM CQ             1939Z
+[ 46.0] DX de UA0S-#:     3511.0  SM6CVX       CW 17 dB 24 WPM CQ             1939Z
+[ 46.0] DX de KD2M-#:    18080.0  W0PMO        CW 9 dB 21 WPM CQ              1939Z
+[ 46.0] DX de KD2M-#:     7029.5  K4RUM        CW 3 dB 25 WPM CQ              1939Z
+[ 46.0] DX de KD2M-#:     7033.5  N3RD         CW 9 dB 25 WPM CQ              1939Z
+[ 46.3] DX de OK2PMU-#:   1821.0  DM4RLE       CW 23 dB 22 WPM CQ             1939Z
+[ 46.5] DX de K6FOD-#:   18080.0  W0PMO        CW 8 dB 21 WPM CQ              1939Z
+[ 46.5] >>> bye
+[ 46.9] DX de G4IRN-#:    3511.0  SM6CVX       CW 29 dB 23 WPM CQ             1939Z
+[ 46.9] DX de G4IRN-#:    3503.0  HA5JI        CW 24 dB 25 WPM CQ             1939Z
+[ 46.9] DX de KM3T-3-2-#: 7033.6  N3RD         CW 36 dB 25 WPM CQ             1939Z
+[ 46.9] 73 de NC7J
+[ 46.9] 
+[ 46.9] <<connection closed by node>>
+# end after 46.9 s
