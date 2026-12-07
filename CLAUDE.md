@@ -13,7 +13,7 @@ which case these win — except its Guardrails, which always hold.
 
 ## Inputs
 - Masterplan: use `specs/masterplan.md` (the generator prompts) to produce this project's masterplan, which is customized during the session. `specs/idea.md` stays a transcript of the figure.
-- Operator callsign: **N6YU**; cluster login **N6YU-8**.
+- Operator callsign: **N6YU**; cluster login **N6YU-6**.
 - Deduplication is done **locally in the app, not at the cluster**. Let NC7J's own duplicates come through; a spot the cluster marks as a dupe is still valid if a Local or Regional spotter reported it. Order: (1) drop spots from spotters not in the selected set, ignoring any cluster dupe marking, (2) then merge reports of the same callsign within +/-300 Hz heard by more than one selected spotter into one spot. A spotter outside the set must never block a later Local or Regional spot. This overrides "relies on the deduplication from the cluster" in the idea figure; record it in the masterplan. How NC7J marks dupes and how to turn off its dedup must be verified on a live connection.
 - "Most open band" for CM87 uses ARRL rules of thumb on band vs. local time of day (e.g. 40/80 m at night, 20 m in daylight, 15/10 m only midday).
 - Figures and `screenshot.png` pulled from other projects are accepted as inputs.
