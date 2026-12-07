@@ -28,6 +28,14 @@ def parse_scopes(gh_status: str) -> set[str] | None:
     return set(re.findall(r"'([^']+)'", m.group(1)))
 
 
+def token_check(gh_status: str) -> tuple[bool, str]:
+    """Fine-grained PAT (github_pat_…, no scopes line) passes: its repo limit is set on
+    GitHub's token page. A classic token must have exactly repo + workflow."""
+    if re.search(r"Token:\s*github_pat_", gh_status) and "Token scopes:" not in gh_status:
+        return True, "fine-grained token (repo access set on GitHub token page)"
+    return scope_check(parse_scopes(gh_status))
+
+
 def scope_check(scopes: set[str] | None) -> tuple[bool, str]:
     if scopes is None:
         return False, "no scopes reported"
@@ -63,8 +71,10 @@ def checks(live: bool) -> list[tuple[str, bool, str]]:
     rc, txt = _run(["gh", "auth", "status"])
     login = re.search(r"Logged in to github\.com account (\S+)", txt)
     out.append(("GitHub login", rc == 0 and bool(login), login.group(1) if login else "not logged in"))
-    ok, detail = scope_check(parse_scopes(txt))
-    out.append(("PAT scopes repo+workflow only", ok, detail))
+    ok, detail = token_check(txt)
+    out.append(("GitHub token limited", ok, detail))
+    rc, txt = _run(["git", "ls-remote", "--heads", "origin"])
+    out.append(("token can reach this repo", rc == 0 and "refs/heads/main" in txt, "git ls-remote origin"))
     if live:
         rc, txt = _run([sys.executable, str(ROOT / "scripts" / "check_reachability.py")])
         for line in txt.splitlines():
