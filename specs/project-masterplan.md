@@ -12,6 +12,11 @@ Status tags: **[draft]** awaits review, **[open]** needs a user answer or a live
 - **RULE:** After each working step: run all tests, show proof, commit, push to GitHub. Keep going within a stage; stop only at stage end, before live server calls, on a failed test, after two failed fixes, or for my decision.
 - **RULE:** When code and masterplan disagree, propose only major changes, one line each; update the masterplan after I approve.
 
+### Approved rule additions (user, 2026-12-07)
+- Window captures render the window's own client area (PrintWindow) and are compared in client-area coordinates.
+- Short measuring runs while tuning layout (≤30 s, offline) may run in the main session; test runs stay in subagents.
+- Tests share one Tk interpreter per run.
+
 ### Project inputs recorded from CLAUDE.md
 - Operator N6YU; cluster login **N6YU-6** (user, 2026-12-07; CLAUDE.md updated to match).
 - NC7J delays repeated logins ("Login temporarily delayed; retry in 360 seconds"): wait 30 s between logins; wait longer only when NC7J sends that message, for the N seconds it states (user, 2026-12-07).
