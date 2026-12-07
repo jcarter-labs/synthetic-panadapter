@@ -32,7 +32,7 @@ Status tags: **[draft]** awaits review, **[open]** needs a user answer or a live
 | git / gh | PASS | git 2.54.0, gh 2.98.0 |
 | Python (venv) | PASS | `.venv` Python 3.13.15, only pip installed |
 | Tkinter | PASS | Tk 8.6 |
-| App libraries | not run | depend on the language choice (§3) |
+| Libraries pillow, pytest | PASS | installed in `.venv`: Pillow 13.0.0, pytest |
 | NC7J dxc.ng7m.com:7373 reachable | PASS | `scripts/check_reachability.py`: connected in 1.2 s, banner ends `login:` (no login sent) |
 | api.pota.app:443 reachable | PASS | same script: HTTP 200, 70 spots; saved `tests/fixtures/pota_activator.json` |
 
@@ -58,7 +58,7 @@ Status tags: **[draft]** awaits review, **[open]** needs a user answer or a live
 | 13 | Faded spots shown in lighter gray/teal | both sides | KI5O, W1SCL |
 | 14 | Large filled dots | both sides | connection status (user): green live, red no connection, amber trying |
 
-Scale: ≈22 px/kHz at this size (14075 at y≈290, 14025 at y≈1388).
+Measured reference (authoritative for pass/fail): `specs/screen_list.json`, produced by `tools/measure_layout.py`. Scale 21.975 px/kHz; ticks 14075→14025 kHz at y 292, 402, 622, 842, 1061, 1281, 1391; canvas interior x 12–362, y 276–1404; axis x 70; fields at y 162–191 and 214–241; status dots at x 16 and 358, y 260, 12 px. The approximate positions in the table are descriptive only.
 
 **Defaults.** Proposed defaults are the screenshot values: center 14.050, BW 50, Regional, fade 10 min. Second tested setting: 7.030 MHz, 20 kHz, Local, 5 min.
 

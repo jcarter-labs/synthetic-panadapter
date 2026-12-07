@@ -1,0 +1,80 @@
+{
+ "_source": "Measured from figures/screenshot.png by tools/measure_layout.py (2026-12-07); pixel coordinates of the whole window including the title bar, at the screenshot scale.",
+ "_ticks_khz": [
+  14075,
+  14070,
+  14060,
+  14050,
+  14040,
+  14030,
+  14025
+ ],
+ "width": 375,
+ "height": 1417,
+ "canvas": [
+  12,
+  276,
+  362,
+  1404
+ ],
+ "axis_x": 70,
+ "axis_y": [
+  291,
+  1392
+ ],
+ "left_ticks": [
+  292,
+  402,
+  622,
+  842,
+  1061,
+  1281,
+  1391
+ ],
+ "px_per_khz": 21.975,
+ "span_khz": 50.01,
+ "fields": [
+  [
+   10,
+   162,
+   181,
+   191
+  ],
+  [
+   192,
+   162,
+   364,
+   191
+  ],
+  [
+   10,
+   214,
+   181,
+   241
+  ],
+  [
+   192,
+   214,
+   364,
+   241
+  ]
+ ],
+ "status_dots": [
+  [
+   16,
+   260,
+   12
+  ],
+  [
+   358,
+   260,
+   12
+  ]
+ ],
+ "readout": [
+  16,
+  90,
+  155,
+  129
+ ]
+}
