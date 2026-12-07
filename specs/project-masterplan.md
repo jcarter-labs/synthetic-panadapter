@@ -95,7 +95,7 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 
 - **RULE:** Keep the app responsive, never stuck waiting on data or input.
 
-**Modules** (each testable alone):
+**Modules** (each testable alone; app modules live in `scripts/panadapter/`):
 - `spots.py`: the Spot dataclass (call, kHz, spotter, time, source).
 - `cluster_parser.py`: AR-Cluster `DX de` line → Spot, plus dupe-mark detection.
 - `cluster_client.py`: telnet thread. Login, settings sent on every connect, reconnect with backoff, queue to the UI.
@@ -105,7 +105,7 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 - `layout.py`: kHz ↔ px mapping, label declutter, leader-line geometry.
 - `band_advisor.py`: CM87 local time → most open band, used for live tests.
 - `app.py`: Tk window and controls; drains queues with `after()`.
-- `sim/`: fake AR-Cluster telnet server and local POTA fixture server.
+- `scripts/sim/`: fake AR-Cluster telnet server and local POTA fixture server.
 - `tools/measure_layout.py`: captures the window and compares it with the screen list.
 - `scripts/live_check.py`: the approved ≤60 s live check.
 
@@ -113,7 +113,7 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 
 **Known limitations**
 - NC7J findings (live, 2026-12-07): the stored default filter for N6YU-6 is `Not Skimmer AND SpotterCont = NA`, which hides all RBN spots, so the app sends its own filter on every connect. Dupes are flagged inside the node (`SkimDupe`) and are dropped only by a filter containing `NOT SkimDupe`. The spot line has no dupe marker. The app's filter has no such term, so every report arrives. Skimmer spotters appear as `CALL-#`, e.g. `AK6RI-1-#`, `K1RA-4-#`.
-- Creating a new Tk interpreter per test intermittently failed (`tk.tcl`/`tcl_findLibrary`); tests now share one session root (`conftest.py`).
+- Creating a new Tk interpreter per test intermittently failed (`tk.tcl`/`tcl_findLibrary`); tests now share one session root (`tests/conftest.py`).
 - Window captures use PrintWindow on the client area; screen grabs picked up other windows and dimming. The screen list is in client coordinates (title bar and border stripped).
 - The screenshot's large dark-green dots on some spot rows are not drawn; per the user, large dots are connection status, shown as the status-row dots.
 - The offline RBN simulator replays the recorded session, which has no 20 m reports, so offline captures show POTA spots only.

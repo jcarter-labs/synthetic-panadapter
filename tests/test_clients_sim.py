@@ -2,11 +2,11 @@
 import queue
 import time
 
-from panadapter.cluster_client import ClusterClient
-from panadapter.cluster_parser import connect_commands
-from panadapter.pota_client import PotaPoller, parse_pota
-from sim.arcluster_sim import ArClusterSim, recorded_dx_lines
-from sim.pota_sim import FIXTURE, PotaSim
+from scripts.panadapter.cluster_client import ClusterClient
+from scripts.panadapter.cluster_parser import connect_commands
+from scripts.panadapter.pota_client import PotaPoller, parse_pota
+from scripts.sim.arcluster_sim import ArClusterSim, recorded_dx_lines
+from scripts.sim.pota_sim import FIXTURE, PotaSim
 
 SPOTTERS = ["W6YX", "AK6RI-1", "N6TV"]
 

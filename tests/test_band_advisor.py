@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from panadapter.band_advisor import CM87_TZ, most_open_band
+from scripts.panadapter.band_advisor import CM87_TZ, most_open_band
 
 
 @pytest.mark.parametrize(

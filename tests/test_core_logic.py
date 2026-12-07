@@ -2,10 +2,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from panadapter.fade import FLOOR, blend, clamp_fade, opacity
-from panadapter.filtering import SpotStore, merge
-from panadapter.layout import Scale, place_labels, tick_step, ticks
-from panadapter.spots import Spot
+from scripts.panadapter.fade import FLOOR, blend, clamp_fade, opacity
+from scripts.panadapter.filtering import SpotStore, merge
+from scripts.panadapter.layout import Scale, place_labels, tick_step, ticks
+from scripts.panadapter.spots import Spot
 
 T0 = datetime(2026, 12, 7, 19, 40, tzinfo=timezone.utc)
 LOCAL = {"W6YX", "AK6RI-1", "N6TV"}

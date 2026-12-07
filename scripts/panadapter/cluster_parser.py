@@ -5,7 +5,7 @@ Spot line format, as recorded from NC7J (tests/fixtures/nc7j_session_*.txt):
   DX de KM3T-3-2-#: 7033.6  N3RD         CW 36 dB 25 WPM CQ             1939Z
 Dupes are NOT marked in the line text: NC7J flags them internally (SkimDupe) and only
 a filter containing "NOT SkimDupe" removes them. Our filter never does, so every
-report arrives and dedup is done locally (panadapter.filtering).
+report arrives and dedup is done locally (scripts.panadapter.filtering).
 """
 from __future__ import annotations
 

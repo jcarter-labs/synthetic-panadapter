@@ -1,6 +1,6 @@
 """Stage-end live check: the bare window on live NC7J + POTA for ≤45 s (foreground).
 
-Runs panadapter.bare_window against the real servers with the default (Regional)
+Runs scripts.panadapter.bare_window against the real servers with the default (Regional)
 spotter set, records every non-spot line NC7J sends (to confirm the connect settings
 were accepted), captures the window to tests/fixtures/, sends BYE, and prints PASS/FAIL.
 Wait 30 s between NC7J logins; if NC7J answers "retry in N seconds", wait N s.
@@ -16,8 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from panadapter.bare_window import STATUS_COLORS, BareWindow  # noqa: E402
-from panadapter.config import Config  # noqa: E402
+from scripts.panadapter.bare_window import STATUS_COLORS, BareWindow  # noqa: E402
+from scripts.panadapter.config import Config  # noqa: E402
 from tools.measure_layout import capture_window  # noqa: E402
 
 RUN_S = 45.0

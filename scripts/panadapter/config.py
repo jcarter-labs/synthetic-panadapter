@@ -51,7 +51,7 @@ class Config:
 
 
 def parse_args(argv: list[str] | None = None) -> Config:
-    p = argparse.ArgumentParser(prog="panadapter", description="DX Spotter bandmap")
+    p = argparse.ArgumentParser(prog="python -m scripts.panadapter", description="DX Spotter bandmap")
     p.add_argument("--local", type=_call_list, metavar="CALL[,CALL...]",
                    help="replace the Local spotter list")
     p.add_argument("--regional", type=_call_list, metavar="CALL[,CALL...]",

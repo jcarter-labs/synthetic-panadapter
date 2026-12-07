@@ -1,9 +1,4 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-from check_reachability import pota_field_summary  # noqa: E402
+from scripts.check_reachability import pota_field_summary
 
 
 def test_pota_field_summary_unions_fields():

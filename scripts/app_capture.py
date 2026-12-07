@@ -21,8 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from panadapter.app import App  # noqa: E402
-from panadapter.config import Config  # noqa: E402
+from scripts.panadapter.app import App  # noqa: E402
+from scripts.panadapter.config import Config  # noqa: E402
 from tools.measure_layout import capture_window, compare, expected_at_size, measure  # noqa: E402
 
 OUT = ROOT / "tests" / "fixtures" / "captures"
@@ -50,8 +50,8 @@ def main(argv=None) -> int:
     if a.live:
         app = App(root, Config())
     else:
-        from sim.arcluster_sim import ArClusterSim
-        from sim.pota_sim import PotaSim
+        from scripts.sim.arcluster_sim import ArClusterSim
+        from scripts.sim.pota_sim import PotaSim
         cl, po = ArClusterSim(rate=20, loop=True).start(), PotaSim(restamp=True).start()
         sims = [cl, po]
         app = App(root, Config(), ("127.0.0.1", cl.port), po.url)

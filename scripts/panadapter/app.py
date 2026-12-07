@@ -1,6 +1,6 @@
 """DX Spotter: the bandmap window.
 
-  python -m panadapter [--sim] [--local CALL,...] [--regional CALL,...] [--login CALL]
+  python -m scripts.panadapter [--sim] [--local CALL,...] [--regional CALL,...] [--login CALL]
 
 The UI thread only drains a queue (every 100 ms) and redraws (on change, and every
 second for fading); all network I/O runs in worker threads.
@@ -350,8 +350,8 @@ def main(argv: list[str] | None = None) -> int:
     sims = []
     cluster_addr = pota_url = None
     if cfg.sim:
-        from sim.arcluster_sim import ArClusterSim
-        from sim.pota_sim import PotaSim
+        from scripts.sim.arcluster_sim import ArClusterSim
+        from scripts.sim.pota_sim import PotaSim
         a, p = ArClusterSim(rate=2, loop=True).start(), PotaSim(restamp=True).start()
         sims = [a, p]
         cluster_addr, pota_url = ("127.0.0.1", a.port), p.url

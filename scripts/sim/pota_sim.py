@@ -1,6 +1,6 @@
 """Local POTA API simulator: serves the recorded activator JSON, or fails on demand.
 
-Run standalone:  python -m sim.pota_sim [--port 8088]   → http://127.0.0.1:8088/spot/activator
+Run standalone:  python -m scripts.sim.pota_sim [--port 8088]   → http://127.0.0.1:8088/spot/activator
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime, timezone
 from pathlib import Path
 
-FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "pota_activator.json"
+FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "pota_activator.json"
 
 
 def restamped(body: bytes, now: datetime | None = None) -> bytes:

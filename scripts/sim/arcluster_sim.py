@@ -4,7 +4,7 @@ Speaks the NC7J login dialogue recorded in tests/fixtures/nc7j_session_*.txt, re
 every command a client sends, and replays DX lines. Options:
   drop_after   close the connection after N DX lines (reconnect tests)
   delay_first  answer the first login with NC7J's "retry in N seconds" message
-Run standalone:  python -m sim.arcluster_sim [--port 7373] [--rate 2]
+Run standalone:  python -m scripts.sim.arcluster_sim [--port 7373] [--rate 2]
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "nc7j_session_20261207T1938Z.txt"
+FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "nc7j_session_20261207T1938Z.txt"
 BANNER = "Welcome to NC7J, running AR-Cluster 6.6.247.28.\r\nEnter your callsign\r\n\r\nlogin: "
 
 

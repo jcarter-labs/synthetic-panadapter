@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
-from panadapter.cluster_parser import connect_commands, is_prompt, parse_line, spot_time, spotter_filter_command
+from scripts.panadapter.cluster_parser import connect_commands, is_prompt, parse_line, spot_time, spotter_filter_command
 
 FIX = Path(__file__).parent / "fixtures" / "nc7j_session_20261207T1938Z.txt"
 NOW = datetime(2026, 12, 7, 19, 39, 30, tzinfo=timezone.utc)

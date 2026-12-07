@@ -22,9 +22,14 @@ config.local.json
 dist/
 build/
 
-# --- Ad-hoc screenshots dropped in the project root ---
-Screenshot*.png
-screenshot*.png
+# --- Ad-hoc screenshots dropped in the project root (root only: figures/ is tracked) ---
+/Screenshot*.png
+/screenshot*.png
+
+# --- Local session rules and notes (not needed to rebuild the app) ---
+/CLAUDE.md
+/greenfield-rules.md
+/must-fix-before-submission.md
 
 # --- OS cruft ---
 Thumbs.db

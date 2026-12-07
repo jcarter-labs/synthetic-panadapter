@@ -16,9 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from panadapter.cluster_client import ClusterClient  # noqa: E402
-from panadapter.config import Config  # noqa: E402
-from panadapter.filtering import SpotStore  # noqa: E402
+from scripts.panadapter.cluster_client import ClusterClient  # noqa: E402
+from scripts.panadapter.config import Config  # noqa: E402
+from scripts.panadapter.filtering import SpotStore  # noqa: E402
 
 RUN_S = 45.0
 
