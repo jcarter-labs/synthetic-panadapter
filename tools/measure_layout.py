@@ -6,7 +6,7 @@ Usage:
   python tools/measure_layout.py IMAGE --compare specs/screen_list.json [--tol 3]
 
 Everything is measured from pixels; nothing is read from the app.
-Coordinates are image pixels of the whole window including the title bar.
+Coordinates are client-area pixels: the title bar and window border are stripped first.
 """
 from __future__ import annotations
 
@@ -87,9 +87,27 @@ def _runs(flags: list[bool], min_len: int) -> list[tuple[int, int]]:
     return out
 
 
-def measure(im: Image.Image) -> dict:
-    """Return the layout metrics of a window image."""
+def client_box(im: Image.Image) -> tuple[int, int, int, int]:
+    """(x0, y0, x1, y1) of the client area: strips the title bar (243,243,243 on Win11)
+    and any 1-px window border, so screenshots from different frames compare equally."""
     im = im.convert("RGB")
+    W, H = im.size
+    px = im.load()
+    xs = [W // 3, W // 2, (2 * W) // 3]
+    y0 = next((y for y in range(H // 4) if sum(_near(px[x, y], BG, 1) for x in xs) >= 2), 0)
+    row = y0 + 3
+    x0 = next((x for x in range(W) if _near(px[x, row], BG, 1)), 0)
+    x1 = next((x for x in range(W - 1, -1, -1) if _near(px[x, row], BG, 1)), W - 1)
+    # bottom: the middle column (window corners are rounded on Windows 11)
+    y1 = next((y for y in range(H - 1, y0, -1) if _near(px[W // 2, y], BG, 1)), H - 1)
+    return x0, y0, x1, y1
+
+
+def measure(im: Image.Image) -> dict:
+    """Return the layout metrics of a window image, in client-area coordinates."""
+    im = im.convert("RGB")
+    x0, y0, x1, y1 = client_box(im)
+    im = im.crop((x0, y0, x1 + 1, y1 + 1))
     W, H = im.size
     px = im.load()
     m: dict = {"width": W, "height": H}
@@ -190,26 +208,92 @@ def compare(got: dict, ref: dict, tol: int = 3) -> list[tuple[str, object, objec
     return rows
 
 
+NICE_STEPS_KHZ = (0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500)
+
+
+def expected_ticks(y_first: float, y_last: float, span_khz: float, center_khz: float,
+                   min_label_px: float = 150.0, min_end_gap_px: float = 40.0) -> list[int]:
+    """Labelled tick rows by the masterplan rule: smallest nice step spaced >= 150 px,
+    plus both span ends unless within 40 px of a stepped tick. Top (high kHz) first."""
+    ppk = (y_last - y_first) / span_khz
+    hi = center_khz + span_khz / 2
+    step = next((s for s in NICE_STEPS_KHZ if s * ppk >= min_label_px), NICE_STEPS_KHZ[-1])
+    lo = hi - span_khz
+    k = -(-lo // step) * step
+    ys = []
+    while k <= hi + 1e-9:
+        ys.append(y_first + (hi - k) * ppk)
+        k += step
+    for end in (y_first, y_last):
+        if all(abs(end - y) >= min_end_gap_px for y in ys):
+            ys.append(end)
+    return sorted(round(y) for y in set(ys))
+
+
+def expected_at_size(ref: dict, w: int, h: int) -> dict:
+    """Screen-list values for a client area of w x h, derived from the reference by the
+    layout's resize rules: margins fixed, columns split at w/2, scale stretches to height.
+    At the reference size it returns the reference values."""
+    W, H = ref["width"], ref["height"]
+    dx, dy = w - W, h - H
+    (l1, r1), (l2, r2) = ref["fields"][0:2], ref["fields"][2:4]
+
+    def col(f, left):
+        # left column: x0 fixed, x1 moves with w/2; right column: x0 moves with w/2, x1 with w
+        return [f[0], f[1], f[2] + dx / 2, f[3]] if left else [f[0] + dx / 2, f[1], f[2] + dx, f[3]]
+
+    first, last = ref["left_ticks"][0], ref["left_ticks"][-1] + dy
+    return {
+        "width": w, "height": h,
+        "canvas": [ref["canvas"][0], ref["canvas"][1], ref["canvas"][2] + dx, ref["canvas"][3] + dy],
+        "axis_x": ref["axis_x"],
+        "axis_y": [ref["axis_y"][0], ref["axis_y"][1] + dy],
+        "left_ticks": expected_ticks(first, last, 50.0, 14050.0),
+        "fields": [col(l1, True), col(r1, False), col(l2, True), col(r2, False)],
+        "status_dots": [ref["status_dots"][0], [ref["status_dots"][1][0] + dx, *ref["status_dots"][1][1:]]],
+        "readout": ref["readout"],
+    }
+
+
 def capture_window(title: str) -> Image.Image:
-    """Grab a top-level window's pixels (Windows), excluding the DWM shadow."""
+    """Render a top-level window's client area to an image with PrintWindow (Windows).
+    Uses the window's own pixels, so other windows, screen dimming or monitor position
+    cannot leak into the capture (screen grabs did, 2026-12-07)."""
     import ctypes
     from ctypes import wintypes
 
-    from PIL import ImageGrab
-
-    try:
-        ctypes.windll.shcore.SetProcessDpiAwareness(2)
-    except OSError:
-        pass
-    user32 = ctypes.windll.user32
+    user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
     hwnd = user32.FindWindowW(None, title)
     if not hwnd:
         raise RuntimeError(f"window not found: {title!r}")
-    rect = wintypes.RECT()
-    DWMWA_EXTENDED_FRAME_BOUNDS = 9
-    ctypes.windll.dwmapi.DwmGetWindowAttribute(
-        wintypes.HWND(hwnd), DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(rect), ctypes.sizeof(rect))
-    return ImageGrab.grab(bbox=(rect.left, rect.top, rect.right, rect.bottom), all_screens=True)
+    rc = wintypes.RECT()
+    user32.GetClientRect(hwnd, ctypes.byref(rc))
+    w, h = rc.right - rc.left, rc.bottom - rc.top
+    hdc_win = user32.GetDC(hwnd)
+    hdc = gdi32.CreateCompatibleDC(hdc_win)
+    bmp = gdi32.CreateCompatibleBitmap(hdc_win, w, h)
+    old = gdi32.SelectObject(hdc, bmp)
+    try:
+        PW_CLIENTONLY = 1   # PW_RENDERFULLCONTENT (2) resampled borders by ~0.5 px; GDI path is exact
+        if not user32.PrintWindow(hwnd, hdc, PW_CLIENTONLY):
+            raise RuntimeError("PrintWindow failed")
+
+        class BITMAPINFOHEADER(ctypes.Structure):
+            _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG), ("biHeight", wintypes.LONG),
+                        ("biPlanes", wintypes.WORD), ("biBitCount", wintypes.WORD),
+                        ("biCompression", wintypes.DWORD), ("biSizeImage", wintypes.DWORD),
+                        ("biXPelsPerMeter", wintypes.LONG), ("biYPelsPerMeter", wintypes.LONG),
+                        ("biClrUsed", wintypes.DWORD), ("biClrImportant", wintypes.DWORD)]
+
+        bih = BITMAPINFOHEADER(ctypes.sizeof(BITMAPINFOHEADER), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+        buf = ctypes.create_string_buffer(w * h * 4)
+        gdi32.GetDIBits(hdc, bmp, 0, h, buf, ctypes.byref(bih), 0)
+        return Image.frombuffer("RGB", (w, h), buf, "raw", "BGRX", 0, 1).copy()
+    finally:
+        gdi32.SelectObject(hdc, old)
+        gdi32.DeleteObject(bmp)
+        gdi32.DeleteDC(hdc)
+        user32.ReleaseDC(hwnd, hdc_win)
 
 
 def main(argv=None) -> int:

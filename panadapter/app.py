@@ -25,25 +25,57 @@ from .spots import Spot
 BG = "#f3f6fa"
 CANVAS_BG = "#ffffff"
 CANVAS_BORDER = "#e0e6ed"
+FIELD_BORDER = "#c8d2df"
 AXIS = "#b4becc"
 AXIS_DOT = "#8595aa"
-TICK_TEXT = "#6b7684"
-HEADING = "#4a5563"
-TEAL = "#0a766e"
+MUTED = "#5b6779"         # heading, field labels, MHz, kHz, tick labels
+INK = "#141b26"           # field text, RBN source label
+TEAL = "#0a766e"          # readout, POTA source label
 RBN_TEXT = "#3b4048"
 POTA_TEXT = "#1f8a78"
+TICK_TEXT = MUTED
 STATUS = {"live": "#1e9e4a", "down": "#d03030", "trying": "#e0a020"}
+
+FONT_HEADING = ("Segoe UI", 13, "bold")
+FONT_READOUT = ("Segoe UI Light", 42)
+FONT_UNIT = ("Segoe UI", 10)
+FONT_LABEL = ("Segoe UI", 11)
+FONT_FIELD = ("Segoe UI", 11)
+FONT_SOURCE = ("Segoe UI", 10, "bold")
+FONT_TICK = ("Segoe UI", 8)
 
 CENTER_MHZ_RANGE = (1.8, 54.0)
 BW_KHZ_RANGE = (5.0, 500.0)
 DEFAULTS = {"center_mhz": 14.050, "bw_khz": 50.0, "spotters": "Regional", "fade_min": FADE_DEFAULT}
 MIN_SIZE = (300, 600)
-OPEN_SIZE = (375, 1381)       # client area; the screenshot is 375 x 1417 with its title bar
+OPEN_SIZE = (375, 1380)       # client area of figures/screenshot.png (375 x 1417 incl. 37-px title bar)
 
+# Client-px placement (x, y, relative widths) tuned with tools/measure_layout.py.
+G = {
+    "heading": dict(x=9, y=6),
+    "readout": dict(x=9, y=28),
+    "mhz": dict(x=168, y=68),
+    "label_l1": dict(x=9, y=102),
+    "label_r1": dict(relx=0.5, x=4, y=102),
+    "field_l1": dict(x=10, y=125, relwidth=0.5, width=-15.5, height=30),
+    "field_r1": dict(relx=0.5, x=4.5, y=125, relwidth=0.5, width=-14.5, height=30),
+    "label_l2": dict(x=9, y=155),
+    "label_r2": dict(relx=0.5, x=4, y=155),
+    "field_l2": dict(x=10, y=177, relwidth=0.5, width=-15.5, height=28),
+    "field_r2": dict(relx=0.5, x=4.5, y=177, relwidth=0.5, width=-14.5, height=28),
+    "dot_l": dict(x=10, y=216),
+    "dot_r": dict(relx=1.0, x=-23, y=216),
+    "rbn": dict(x=27, y=212),
+    "khz": dict(relx=0.5, x=0, y=214, anchor="n"),
+    "pota": dict(relx=1.0, x=-28, y=212, anchor="ne"),
+    "canvas": dict(x=11, y=238, relwidth=1.0, width=-22, relheight=1.0, height=-249),
+}
+
+# Canvas coordinates include its 1-px highlight border: canvas x 0 = client x 11.
 LABEL_H = 28                  # callsign row pitch (screenshot: KI5O/KI5OEZ/K4FT/NN0D 28 px apart)
-AXIS_X = 58                   # canvas px (screenshot window x 70 − canvas x 12)
-TOP_PAD, BOTTOM_PAD = 16, 13  # canvas px from edge to the end ticks (292−276, 1404−1391)
-RIGHT_SCALE_INSET = 19        # right tick scale, px from canvas right edge
+AXIS_X = 59                   # client x 70
+TOP_PAD, BOTTOM_PAD = 17, 15  # end ticks at client y 255 and 1354 (canvas y 17, h − 15)
+RIGHT_SCALE_INSET = 7         # right scale dots at client x 358 (canvas x 347 of 353)
 
 
 @dataclass
@@ -78,67 +110,72 @@ class App:
 
     # --- widgets -------------------------------------------------------------------
     def _build(self) -> None:
+        """Widgets placed at client-px positions measured from figures/screenshot.png
+        (specs/screen_list.json). Columns use relative widths, so the window resizes."""
         r = self.root
         r.title("DX Spotter")
         r.configure(bg=BG)
         r.geometry(f"{OPEN_SIZE[0]}x{OPEN_SIZE[1]}")
         r.minsize(*MIN_SIZE)
         st = ttk.Style(r)
-        st.configure("TLabel", background=BG)
+        st.theme_use("clam")
+        st.configure("TLabel", background=BG, foreground=MUTED, font=FONT_LABEL)
         st.configure("TFrame", background=BG)
-        r.columnconfigure(0, weight=1, uniform="col")
-        r.columnconfigure(1, weight=1, uniform="col")
+        for w in ("TEntry", "TCombobox", "TSpinbox"):
+            st.configure(w, fieldbackground="#ffffff", background="#ffffff", foreground=INK,
+                         bordercolor=FIELD_BORDER, lightcolor="#ffffff", darkcolor="#ffffff",
+                         arrowcolor=MUTED, padding=(4, 2), font=FONT_FIELD)
+            st.map(w, bordercolor=[("focus", TEAL)], lightcolor=[("focus", "#ffffff")], darkcolor=[("focus", "#ffffff")],
+                   fieldbackground=[("readonly", "#ffffff")], foreground=[("readonly", INK)])
 
-        ttk.Label(r, text="SYNTHETIC PANADAPTER", foreground=HEADING,
-                  font=("Segoe UI", 11, "bold")).grid(row=0, column=0, columnspan=2, sticky="w", padx=10, pady=(10, 0))
-        ro = ttk.Frame(r)
-        ro.grid(row=1, column=0, columnspan=2, sticky="w", padx=10)
-        self.readout = ttk.Label(ro, text="", foreground=TEAL, font=("Segoe UI Light", 32))
-        self.readout.pack(side="left")
-        ttk.Label(ro, text="MHz", foreground=TEAL, font=("Segoe UI", 10)).pack(side="left", anchor="s", pady=(0, 10), padx=(6, 0))
+        def lab(text, **place):
+            w = ttk.Label(r, text=text)
+            w.place(**place)
+            return w
 
-        ttk.Label(r, text="Center (MHz)", foreground=HEADING).grid(row=2, column=0, sticky="w", padx=(10, 5))
-        ttk.Label(r, text="Bandwidth (kHz)", foreground=HEADING).grid(row=2, column=1, sticky="w", padx=(5, 10))
+        ttk.Label(r, text="SYNTHETIC PANADAPTER", foreground=MUTED, font=FONT_HEADING).place(**G["heading"])
+        self.readout = ttk.Label(r, text="", foreground=TEAL, font=FONT_READOUT)
+        self.readout.place(**G["readout"])
+        self.mhz_label = ttk.Label(r, text="MHz", foreground=MUTED, font=FONT_UNIT)
+        self.mhz_label.place(**G["mhz"])
+
+        lab("Center (MHz)", **G["label_l1"])
+        lab("Bandwidth (kHz)", **G["label_r1"])
         self.center_var = tk.StringVar(value=f"{self.center_mhz:.3f}")
         self.bw_var = tk.StringVar(value=f"{self.bw_khz:g}")
-        self.center_entry = ttk.Entry(r, textvariable=self.center_var)
-        self.center_entry.grid(row=3, column=0, sticky="ew", padx=(10, 5))
-        self.bw_entry = ttk.Entry(r, textvariable=self.bw_var)
-        self.bw_entry.grid(row=3, column=1, sticky="ew", padx=(5, 10))
+        self.center_entry = ttk.Entry(r, textvariable=self.center_var, font=FONT_FIELD)
+        self.center_entry.place(**G["field_l1"])
+        self.bw_entry = ttk.Entry(r, textvariable=self.bw_var, font=FONT_FIELD)
+        self.bw_entry.place(**G["field_r1"])
         for w in (self.center_entry, self.bw_entry):
             w.bind("<Return>", lambda e: self.apply_entries())
             w.bind("<FocusOut>", lambda e: self.apply_entries())
 
-        ttk.Label(r, text="DX spotters", foreground=HEADING).grid(row=4, column=0, sticky="w", padx=(10, 5), pady=(4, 0))
-        ttk.Label(r, text="Fade time", foreground=HEADING).grid(row=4, column=1, sticky="w", padx=(5, 10), pady=(4, 0))
+        lab("DX spotters", **G["label_l2"])
+        lab("Fade time", **G["label_r2"])
         self.spotters_var = tk.StringVar(value=DEFAULTS["spotters"])
-        self.spotters_box = ttk.Combobox(r, textvariable=self.spotters_var, values=SELECTIONS, state="readonly", width=16)
-        self.spotters_box.grid(row=5, column=0, sticky="ew", padx=(10, 5))
+        self.spotters_box = ttk.Combobox(r, textvariable=self.spotters_var, values=SELECTIONS,
+                                         state="readonly", font=FONT_FIELD)
+        self.spotters_box.place(**G["field_l2"])
         self.spotters_box.bind("<<ComboboxSelected>>", lambda e: self.redraw())
         self.fade_var = tk.StringVar(value=f"{DEFAULTS['fade_min']} min")
         self.fade_box = ttk.Spinbox(r, textvariable=self.fade_var, state="readonly", command=self.redraw,
-                                    values=tuple(f"{m} min" for m in range(FADE_MIN, FADE_MAX + 1)))
-        self.fade_box.grid(row=5, column=1, sticky="ew", padx=(5, 10))
+                                    values=tuple(f"{m} min" for m in range(FADE_MIN, FADE_MAX + 1)),
+                                    font=FONT_FIELD)
+        self.fade_box.place(**G["field_r2"])
 
-        sr = ttk.Frame(r)
-        sr.grid(row=6, column=0, columnspan=2, sticky="ew", padx=10, pady=(8, 2))
-        sr.columnconfigure(1, weight=1)
         self.dots: dict[str, tuple[tk.Canvas, int]] = {}
-        left = ttk.Frame(sr)
-        left.grid(row=0, column=0, sticky="w")
-        self.dots["rbn"] = self._dot(left)
-        self.dots["rbn"][0].pack(side="left")
-        ttk.Label(left, text="RBN", foreground=RBN_TEXT, font=("Segoe UI", 10, "bold")).pack(side="left", padx=(4, 0))
-        ttk.Label(sr, text="kHz", foreground=TICK_TEXT, font=("Segoe UI", 8)).grid(row=0, column=1)
-        right = ttk.Frame(sr)
-        right.grid(row=0, column=2, sticky="e")
-        ttk.Label(right, text="POTA", foreground=TEAL, font=("Segoe UI", 10, "bold")).pack(side="left", padx=(0, 4))
-        self.dots["pota"] = self._dot(right)
-        self.dots["pota"][0].pack(side="left")
+        self.dots["rbn"] = self._dot(r)
+        self.dots["rbn"][0].place(**G["dot_l"])
+        self.dots["pota"] = self._dot(r)
+        self.dots["pota"][0].place(**G["dot_r"])
+        ttk.Label(r, text="RBN", foreground=INK, font=FONT_SOURCE).place(**G["rbn"])
+        ttk.Label(r, text="kHz", foreground=MUTED, font=FONT_TICK).place(**G["khz"])
+        ttk.Label(r, text="POTA", foreground=TEAL, font=FONT_SOURCE).place(**G["pota"])
 
-        self.canvas = tk.Canvas(r, bg=CANVAS_BG, highlightthickness=1, highlightbackground=CANVAS_BORDER)
-        self.canvas.grid(row=7, column=0, columnspan=2, sticky="nsew", padx=12, pady=(0, 12))
-        r.rowconfigure(7, weight=1)
+        self.canvas = tk.Canvas(r, bg=CANVAS_BG, highlightthickness=1, highlightbackground=CANVAS_BORDER,
+                                highlightcolor=CANVAS_BORDER, bd=0)
+        self.canvas.place(**G["canvas"])
         self.canvas.bind("<Configure>", lambda e: self.redraw())
         self.canvas.tag_bind("call", "<Button-1>", self.on_click)
         self.canvas.tag_bind("call", "<Enter>", lambda e: self.canvas.configure(cursor="hand2"))
@@ -146,7 +183,7 @@ class App:
         self._set_readout()
 
     def _dot(self, parent) -> tuple[tk.Canvas, int]:
-        c = tk.Canvas(parent, width=12, height=12, bg=BG, highlightthickness=0)
+        c = tk.Canvas(parent, width=12, height=12, bg=BG, highlightthickness=0, bd=0)
         oid = c.create_oval(0, 0, 11, 11, fill=STATUS["trying"], outline="")
         return c, oid
 
@@ -254,20 +291,20 @@ class App:
         if w < 50 or h < 50:
             return
         sc, now, fade = self.scale, self.now(), self.fade_min
-        font_tick = ("Segoe UI", 9)
-        font_call = ("Segoe UI Semibold", 11)
+        font_tick = ("Segoe UI", 10)
+        font_call = ("Segoe UI Semibold", 13)
         xr = w - RIGHT_SCALE_INSET
-        cv.create_line(AXIS_X, sc.y_top, AXIS_X, sc.y_bottom, fill=AXIS, width=3, tags=("axis",))
+        cv.create_line(AXIS_X, sc.y_top - 1, AXIS_X, sc.y_bottom + 2, fill=AXIS, width=3, tags=("axis",))
         majors, minors = ticks(sc)
         for f in majors:
             y = sc.y(f)
             cv.create_line(AXIS_X - 8, y, AXIS_X - 1, y, fill=AXIS_DOT, tags=("tick",))
             cv.create_text(AXIS_X - 12, y, text=f"{f:g}", anchor="e", fill=TICK_TEXT, font=font_tick, tags=("ticklabel",))
-            cv.create_line(xr - 4, y, xr + 4, y, fill=AXIS, tags=("rtick",))
+            cv.create_line(xr - 8, y, xr - 1, y, fill=AXIS, tags=("rtick",))
         for f in minors:
             y = sc.y(f)
             cv.create_line(AXIS_X + 2, y, AXIS_X + 6, y, fill=AXIS, tags=("minor",))
-            cv.create_line(xr - 4, y, xr + 4, y, fill=AXIS, tags=("rtick",))
+            cv.create_line(xr - 8, y, xr - 1, y, fill=AXIS, tags=("rtick",))
         rbn, pota = self.visible()
         self._column(rbn, "rbn", RBN_TEXT, AXIS_X, +1, sc, now, fade, font_call)
         self._column(pota, "pota", POTA_TEXT, xr, -1, sc, now, fade, font_call)
@@ -277,8 +314,9 @@ class App:
         targets = [sc.y(k) for _, k, _ in spots]
         prio = [t.timestamp() for _, _, t in spots]
         placed = place_labels(targets, LABEL_H, sc.y_top - LABEL_H / 2, sc.y_bottom + LABEL_H / 2, prio)
-        x_text = x_scale + direction * 30
-        x_elbow = x_scale + direction * 16
+        # screenshot: RBN text starts 18 px right of the axis; POTA text ends 16 px left of its dots
+        x_text = x_scale + direction * (18 if direction > 0 else 16)
+        x_elbow = x_scale + direction * 11
         for (call, khz, t), ty, ly in zip(spots, targets, placed):
             if ly is None:
                 continue

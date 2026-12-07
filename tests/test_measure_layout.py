@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from tools.measure_layout import compare, measure
+from tools.measure_layout import client_box, compare, expected_at_size, expected_ticks, measure
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOT = ROOT / "figures" / "screenshot.png"
@@ -17,15 +17,16 @@ def shot_metrics():
 
 
 def test_screenshot_scale_matches_hand_read_ticks(shot_metrics):
-    # Tick rows read by zooming the screenshot: 14075 … 14025 kHz labels.
-    assert shot_metrics["left_ticks"] == [292, 402, 622, 842, 1061, 1281, 1391]
+    # Tick rows read by zooming the screenshot (window y 292 … 1391), minus its 37-px title bar.
+    assert shot_metrics["left_ticks"] == [255, 365, 585, 805, 1024, 1244, 1354]
     assert shot_metrics["px_per_khz"] == pytest.approx(21.975, abs=0.01)
     assert shot_metrics["span_khz"] == pytest.approx(50.0, abs=0.1)  # 50 kHz default bandwidth
 
 
 def test_screenshot_canvas_and_fields(shot_metrics):
-    # Canvas white interior, from raw pixel dumps: x 12..362, y 276..1404.
-    assert shot_metrics["canvas"] == [12, 276, 362, 1404]
+    # Canvas white interior, from raw pixel dumps: x 12..362, window y 276..1404 (client 239..1367).
+    assert (shot_metrics["width"], shot_metrics["height"]) == (375, 1380)
+    assert shot_metrics["canvas"] == [12, 239, 362, 1367]
     assert shot_metrics["axis_x"] == 70
     assert len(shot_metrics["fields"]) == 4  # center, bandwidth, spotters, fade
     assert [d[0] for d in shot_metrics["status_dots"]] == [16, 358]  # RBN left, POTA right
@@ -91,3 +92,32 @@ def test_measure_with_too_few_ticks_has_no_scale():
         d.rectangle([52, y, 58, y], fill=(133, 149, 170))
     m = measure(im)
     assert m["left_ticks"] == [120, 760] and "px_per_khz" not in m
+
+
+def test_client_box_strips_title_bar_and_border():
+    im = Image.new("RGB", (377, 1413), (90, 95, 103))               # 1-px dark border
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 1, 375, 30], fill=(243, 243, 243))             # title bar
+    d.rectangle([1, 31, 375, 1411], fill=(243, 246, 250))          # client
+    assert client_box(im) == (1, 31, 375, 1411)
+
+
+def test_expected_at_size_is_identity_at_reference(shot_metrics):
+    ref = json.loads((ROOT / "specs" / "screen_list.json").read_text(encoding="utf-8"))
+    exp = expected_at_size(ref, ref["width"], ref["height"])
+    assert all(ok for *_, ok in compare(shot_metrics, exp))
+
+
+def test_expected_at_size_resized():
+    ref = json.loads((ROOT / "specs" / "screen_list.json").read_text(encoding="utf-8"))
+    e = expected_at_size(ref, 320, 800)
+    assert e["canvas"] == [12, 239, 307, 787]
+    assert e["status_dots"][1][0] == 303
+    assert e["fields"][1] == [164.5, 125, 309, 154]
+    # 519 px for 50 kHz = 10.38 px/kHz → 20 kHz step: 14060, 14040 plus both ends
+    assert e["left_ticks"] == [255, 411, 618, 774]
+
+
+def test_expected_ticks_reproduce_screenshot():
+    got = expected_ticks(255, 1354, 50, 14050)
+    assert got == pytest.approx([255, 365, 585, 805, 1024, 1244, 1354], abs=1)

@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 from panadapter.app import App  # noqa: E402
 from panadapter.config import Config  # noqa: E402
-from tools.measure_layout import capture_window, compare, measure  # noqa: E402
+from tools.measure_layout import capture_window, compare, expected_at_size, measure  # noqa: E402
 
 OUT = ROOT / "tests" / "fixtures" / "captures"
 
@@ -78,14 +78,14 @@ def main(argv=None) -> int:
         m = measure(im)
         print(f"== {name}: {im.size[0]}x{im.size[1]}  saved {path.relative_to(ROOT)}")
         print("   measured:", json.dumps(m))
-        if name == "open":
-            rows = compare(m, ref)
-            fails = [r for r in rows if not r[3]]
-            for k, r, g, ok in rows:
-                if not ok:
-                    print(f"   FAIL {k:22} ref={r} got={g}")
-            print(f"   screen list: {len(rows) - len(fails)}/{len(rows)} PASS")
-            rc = 1 if fails else 0
+        exp = ref if name == "open" else expected_at_size(ref, m["width"], m["height"])
+        rows = compare(m, exp)
+        fails = [r for r in rows if not r[3]]
+        for k, r, g, ok in rows:
+            if not ok:
+                print(f"   FAIL {k:22} ref={r} got={g}")
+        print(f"   screen list ({name}): {len(rows) - len(fails)}/{len(rows)} PASS")
+        rc = rc or (1 if fails else 0)
     print(f"elapsed {time.monotonic() - t0:.1f} s; rbn/pota spots drawn at capture: "
           f"{sum(d.source == 'rbn' for d in app.drawn)}/{sum(d.source == 'pota' for d in app.drawn)}")
     return rc
