@@ -1,4 +1,4 @@
-"""NC7J telnet client thread: login, settings on every connect, reconnect with backoff.
+"""NC7J telnet client thread: login, settings on every connect, reconnect after 30 s (or the delay NC7J states).
 
 Puts ("rbn", status, payload) on a queue; never blocks the UI thread.
   status "trying" (payload None), "live" (None), "down" (reason str), "spot" (Spot)
@@ -21,7 +21,7 @@ _DELAY = re.compile(r"retry in (\d+) seconds", re.I)
 class ClusterClient(threading.Thread):
     def __init__(self, q: queue.Queue, login: str, spotters: list[str],
                  host: str = HOST, port: int = PORT,
-                 backoff: tuple[float, float] = (1.0, 30.0), io_timeout: float = 10.0,
+                 backoff: tuple[float, float] = (30.0, 30.0), io_timeout: float = 10.0,
                  sleep: Callable[[float], bool] | None = None):
         super().__init__(daemon=True, name="cluster")
         self.q, self.login, self.spotters = q, login, list(spotters)

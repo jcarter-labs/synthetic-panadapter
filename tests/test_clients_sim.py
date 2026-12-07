@@ -139,3 +139,8 @@ def test_client_raw_mode_passes_node_text():
     c.stop()
     sim.close()
     assert ("rbn", "text", "DX filter set to: band = 15") in items
+
+
+def test_default_reconnect_wait_is_30_s():
+    c = ClusterClient(queue.Queue(), "N6YU-6", SPOTTERS)
+    assert (c.backoff_min, c.backoff_max) == (30.0, 30.0)

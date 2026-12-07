@@ -14,7 +14,7 @@ Status tags: **[draft]** awaits review, **[open]** needs a user answer or a live
 
 ### Project inputs recorded from CLAUDE.md
 - Operator N6YU; cluster login **N6YU-6** (user, 2026-12-07; CLAUDE.md updated to match).
-- NC7J delays repeated logins ("Login temporarily delayed; retry in 360 seconds"): leave ≥6 min between live connections.
+- NC7J delays repeated logins ("Login temporarily delayed; retry in 360 seconds"): wait 30 s between logins; wait longer only when NC7J sends that message, for the N seconds it states (user, 2026-12-07).
 - Live calls to NC7J and POTA: user gave explicit standing approval for this project (2026-12-07); still foreground, ≤60 s, committed script, never by a subagent.
 - **Dedup is local, not at the cluster** (overrides "relies on the deduplication from the cluster" in idea.md):
   1. Drop spots whose spotter is not in the selected set, ignoring any cluster dupe marking.
@@ -77,7 +77,7 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 ### Data sources
 | Source | Access | Offline test | Reconnect test |
 |---|---|---|---|
-| NC7J AR-Cluster v6 (RBN) | telnet `dxc.ng7m.com:7373`, prompt `login:`, login N6YU-6; ≥6 min between logins | local simulator server replaying recorded lines | simulator drops the socket; the app reconnects with backoff (1→30 s) and **re-sends every setting on each connect** |
+| NC7J AR-Cluster v6 (RBN) | telnet `dxc.ng7m.com:7373`, prompt `login:`, login N6YU-6; 30 s between logins (longer only if NC7J says so) | local simulator server replaying recorded lines | simulator drops the socket; the app reconnects after 30 s (or the delay NC7J states) and **re-sends every setting on each connect** |
 | POTA.app | HTTPS GET `https://api.pota.app/spot/activator`; fields used: `activator`, `frequency` (kHz string), `mode`, `reference`, `spotter`, `spotTime` (UTC, no zone suffix), `comments`, `invalid` | recorded JSON fixture served locally | HTTP errors/timeouts → status red, retry next poll |
 
 **USER INPUT (answered 2026-12-07):** all features ship this iteration (1–9, plus 10 added by the user).

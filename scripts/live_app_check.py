@@ -3,7 +3,7 @@
 Runs panadapter.bare_window against the real servers with the default (Regional)
 spotter set, records every non-spot line NC7J sends (to confirm the connect settings
 were accepted), captures the window to tests/fixtures/, sends BYE, and prints PASS/FAIL.
-NC7J delays repeated logins (360 s): run at most once per ~6 minutes.
+Wait 30 s between NC7J logins; if NC7J answers "retry in N seconds", wait N s.
 """
 from __future__ import annotations
 

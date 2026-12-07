@@ -9,7 +9,7 @@ Phases (10-12 s each):
   B  set dx filter band=<B> AND SkimDupe          → only spots the node flags as dupes
   C  set dx filter band=<B> AND (Spotter=... )    → spotter-match syntax with -# suffix
 
-NC7J delays repeated logins (360 s): run at most once per ~6 minutes.
+Wait 30 s between NC7J logins; if NC7J answers "retry in N seconds", wait N s.
 Usage: python scripts/live_cluster_session.py [--login N6YU-6] [--out PATH]
 """
 from __future__ import annotations

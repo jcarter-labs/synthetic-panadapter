@@ -3,8 +3,7 @@
 Usage:  python scripts/check_reachability.py [--nc7j] [--pota] [--save-pota PATH]
 
 - NC7J: TCP connect to dxc.ng7m.com:7373, read the banner for up to 8 s,
-  close WITHOUT logging in. NC7J delays repeated logins (360 s), so leave
-  several minutes between live connections.
+  close WITHOUT logging in. Wait 30 s between NC7J logins; if NC7J answers "retry in N seconds", wait N s.
 - POTA: one HTTPS GET of https://api.pota.app/spot/activator; prints the
   JSON field names and spot count; optionally saves the response as a fixture.
 
