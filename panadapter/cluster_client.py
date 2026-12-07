@@ -32,12 +32,17 @@ class ClusterClient(threading.Thread):
         self._sleep = sleep or (lambda s: self._stop.wait(s))
         self._sock: socket.socket | None = None
         self.connects = 0
+        self.raw = False          # True: also put ("rbn", "text", line) for non-spot lines
+        self._live = False
 
     def stop(self) -> None:
+        """Log off cleanly (BYE) if logged in, then close the socket."""
         self._stop.set()
         s = self._sock
         if s:
             try:
+                if self._live:
+                    s.sendall(b"bye\r\n")
                 s.shutdown(socket.SHUT_RDWR)
             except OSError:
                 pass
@@ -84,11 +89,15 @@ class ClusterClient(threading.Thread):
                     for cmd in connect_commands(self.spotters):
                         sock.sendall(cmd.encode("ascii") + b"\r\n")
                     state = "live"
+                    self._live = True
                     self.q.put(("rbn", "live", None))
                 elif state == "live":
                     spot = parse_line(line)
                     if spot:
                         self.q.put(("rbn", "spot", spot))
+                    elif self.raw:
+                        self.q.put(("rbn", "text", line))
+        self._live = False
         return None
 
     def run(self) -> None:
@@ -101,6 +110,7 @@ class ClusterClient(threading.Thread):
             except OSError as e:
                 node_delay, reason = None, repr(e)
             self._sock = None
+            self._live = False
             if self._stop.is_set():
                 break
             self.q.put(("rbn", "down", reason))

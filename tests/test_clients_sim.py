@@ -113,3 +113,29 @@ def test_pota_poller_live_then_down_then_live():
     items = [q.get_nowait() for _ in range(q.qsize())]
     assert [st for _, st, _ in items] == ["trying", "live", "trying", "down", "trying", "live"]
     assert len(items[1][2]) == 70
+
+
+def test_client_sends_bye_on_stop():
+    sim = ArClusterSim(lines=recorded_dx_lines()[:1]).start()
+    q = queue.Queue()
+    c = ClusterClient(q, "N6YU-6", SPOTTERS, host="127.0.0.1", port=sim.port)
+    c.start()
+    drain(q, lambda it: len(spots(it)) >= 1)
+    c.stop()
+    end = time.monotonic() + 3
+    while time.monotonic() < end and "bye" not in sim.commands[0]:
+        time.sleep(0.05)
+    sim.close()
+    assert sim.commands[0][-1] == "bye"
+
+
+def test_client_raw_mode_passes_node_text():
+    sim = ArClusterSim(lines=["DX filter set to: band = 15", recorded_dx_lines()[0]]).start()
+    q = queue.Queue()
+    c = ClusterClient(q, "N6YU-6", SPOTTERS, host="127.0.0.1", port=sim.port)
+    c.raw = True
+    c.start()
+    items = drain(q, lambda it: len(spots(it)) >= 1)
+    c.stop()
+    sim.close()
+    assert ("rbn", "text", "DX filter set to: band = 15") in items
