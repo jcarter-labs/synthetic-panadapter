@@ -57,13 +57,19 @@ def is_prompt(line: str) -> bool:
     return line.rstrip().endswith("arc6>")
 
 
-def spotter_filter_command(spotters: list[str]) -> str:
-    """Filter sent on every connect: only reports from our spotters (skimmer '-#' or plain).
+CONTINENT = "NA"
+
+
+def spotter_filter_command(spotters: list[str], continent: str | None = CONTINENT) -> str:
+    """Filter sent on every connect: reports from our spotters (skimmer '-#' or plain), plus
+    every spotter on `continent` so "Continental (NA)" needs no reconnect.
     Deliberately has no 'NOT SkimDupe' term, so the node's dupes still reach us.
     NC7J's stored default for this login hides all skimmer spots, so this must always be sent."""
     terms = []
     for c in spotters:
         terms += [f"Spotter={c.upper()}-#", f"Spotter={c.upper()}"]
+    if continent:
+        terms.append(f"SpotterCont={continent}")
     return "set dx filter " + " OR ".join(terms)
 
 

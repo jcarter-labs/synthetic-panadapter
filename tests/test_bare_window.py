@@ -21,9 +21,9 @@ def pump(root, cond, timeout=8.0):
         time.sleep(0.02)
 
 
-def test_bare_window_shows_sim_spots_and_live_status():
+def test_bare_window_shows_sim_spots_and_live_status(tk_root):
     a, p = ArClusterSim(lines=LINES).start(), PotaSim().start()
-    root = tk.Tk()
+    root = tk.Toplevel(tk_root)
     w = BareWindow(root, Config(), ("127.0.0.1", a.port), p.url, pota_period=999)
     w.start()
     try:

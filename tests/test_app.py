@@ -20,8 +20,8 @@ SETTINGS = [
 
 
 @pytest.fixture
-def app():
-    root = tk.Tk()
+def app(tk_root):
+    root = tk.Toplevel(tk_root)
     a = App(root, Config(), connect=False)
     a.now = lambda: NOW
     root.update()
@@ -197,8 +197,8 @@ def test_queue_spots_reach_canvas(app):
     assert {(d.source, d.call) for d in app.drawn} == {("rbn", "KW5CW"), ("pota", "KW5CW")}
 
 
-def test_cli_spotter_override_drives_selection():
-    root = tk.Tk()
+def test_cli_spotter_override_drives_selection(tk_root):
+    root = tk.Toplevel(tk_root)
     try:
         a = App(root, parse_args(["--local", "K6XX", "--regional", "N7AAA"]), connect=False)
         a.now = lambda: NOW
@@ -220,3 +220,14 @@ def test_pota_sim_restamp_makes_newest_now():
     body = b'[{"spotTime":"2026-12-07T19:00:00"},{"spotTime":"2026-12-07T18:50:00"}]'
     out = restamped(body, datetime(2026, 12, 7, 21, 0, tzinfo=timezone.utc))
     assert out == b'[{"spotTime": "2026-12-07T21:00:00"}, {"spotTime": "2026-12-07T20:50:00"}]'
+
+
+def test_continental_shows_any_na_spotter(app):
+    assert tuple(app.spotters_box.cget("values")) == ("Local", "Regional", "Continental (NA)")
+    app.store.add(rbn("NA1X", 14040.0, "K1RA-4-#"))      # NA skimmer outside Regional
+    app.store.add(rbn("LOC1", 14050.0, "W6YX-#"))
+    app.redraw()
+    assert [d.call for d in drawn(app, "rbn")] == ["LOC1"]
+    app.spotters_var.set("Continental (NA)")
+    app.redraw()
+    assert sorted(d.call for d in drawn(app, "rbn")) == ["LOC1", "NA1X"]

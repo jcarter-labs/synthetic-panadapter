@@ -44,13 +44,21 @@ class SpotStore:
     def __len__(self) -> int:
         return len(self._reports)
 
-    def view(self, selected: set[str], now: datetime | None = None) -> list[MergedSpot]:
-        """Merged spots for the selected spotter set (base calls, e.g. 'W6YX', 'AK6RI-1')."""
+    def view(self, selected: set[str] | None, now: datetime | None = None,
+             khz_range: tuple[float, float] | None = None) -> list[MergedSpot]:
+        """Merged spots for the selected spotter set (base calls, e.g. 'W6YX', 'AK6RI-1');
+        None selects every stored report. `khz_range` limits work to the visible span
+        (padded by the merge window so edge merges are unchanged)."""
         if now is not None:
             self.prune(now)
-        sel = {s.upper() for s in selected}
-        kept = [r for r in self._reports if r.spotter_base in sel]          # step 1
-        return merge(kept)                                                  # step 2
+        reps = self._reports
+        if khz_range is not None:
+            lo, hi = khz_range[0] - MERGE_KHZ, khz_range[1] + MERGE_KHZ
+            reps = [r for r in reps if lo <= r.khz <= hi]
+        if selected is not None:
+            sel = {s.upper() for s in selected}
+            reps = [r for r in reps if r.spotter_base in sel]               # step 1
+        return merge(reps)                                                  # step 2
 
 
 def merge(reports: list[Spot]) -> list[MergedSpot]:

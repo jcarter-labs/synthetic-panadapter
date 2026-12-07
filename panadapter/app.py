@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from tkinter import ttk
 
 from .cluster_client import ClusterClient
-from .config import Config, parse_args
+from .config import SELECTIONS, Config, parse_args
 from .fade import FADE_DEFAULT, FADE_MAX, FADE_MIN, blend, clamp_fade, opacity
 from .filtering import SpotStore
 from .layout import Scale, place_labels, ticks
@@ -112,7 +112,7 @@ class App:
         ttk.Label(r, text="DX spotters", foreground=HEADING).grid(row=4, column=0, sticky="w", padx=(10, 5), pady=(4, 0))
         ttk.Label(r, text="Fade time", foreground=HEADING).grid(row=4, column=1, sticky="w", padx=(5, 10), pady=(4, 0))
         self.spotters_var = tk.StringVar(value=DEFAULTS["spotters"])
-        self.spotters_box = ttk.Combobox(r, textvariable=self.spotters_var, values=("Local", "Regional"), state="readonly")
+        self.spotters_box = ttk.Combobox(r, textvariable=self.spotters_var, values=SELECTIONS, state="readonly", width=16)
         self.spotters_box.grid(row=5, column=0, sticky="ew", padx=(10, 5))
         self.spotters_box.bind("<<ComboboxSelected>>", lambda e: self.redraw())
         self.fade_var = tk.StringVar(value=f"{DEFAULTS['fade_min']} min")
@@ -236,7 +236,7 @@ class App:
         """(rbn, pota) as (call, kHz, time) inside the span and not yet faded out."""
         now, sc, fade = self.now(), self.scale, self.fade_min
         sel = self.cfg.spotters(self.spotters_var.get())
-        rbn = [(m.call, m.khz, m.time) for m in self.store.view(sel, now)
+        rbn = [(m.call, m.khz, m.time) for m in self.store.view(sel, now, (sc.lo, sc.hi))
                if sc.contains(m.khz) and opacity(m.time, now, fade) is not None]
         latest: dict[str, Spot] = {}
         for s in self.pota_spots:

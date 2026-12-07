@@ -51,10 +51,11 @@ def main() -> int:
     for m in reg:
         if len(m.spotters) > 1 or m.reports > 1:
             print(f"  merged {m.call:<10} {m.khz:9.1f}  {m.reports} reports from {', '.join(m.spotters)}")
-    outsiders = [ln for ln in lines if ln.split()[-1].removesuffix("-#") not in cfg.spotters("Regional")]
-    print(f"reports from spotters outside Regional: {len(outsiders)}")
+    na_only = [ln for ln in lines if ln.split()[-1].removesuffix("-#") not in cfg.spotters("Regional")]
+    cont = store.view(None)
+    print(f"reports from NA spotters outside Regional: {len(na_only)}; Continental merged spots {len(cont)}")
     print("saved", out)
-    ok = "live" in statuses and not outsiders and len(reg) <= len(store)
+    ok = "live" in statuses and len(reg) <= len(cont) <= len(store)
     print("PASS" if ok else "FAIL")
     return 0 if ok else 1
 

@@ -60,12 +60,12 @@ def test_measure_synthetic_image():
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="window capture is Windows-only")
-def test_capture_real_tk_window():
+def test_capture_real_tk_window(tk_root):
     import tkinter as tk
 
     from tools.measure_layout import capture_window
 
-    root = tk.Tk()
+    root = tk.Toplevel(tk_root)
     root.title("measure-layout-capture-test")
     root.geometry("320x240+100+100")
     tk.Frame(root, bg="#ff0000", width=320, height=240).pack()

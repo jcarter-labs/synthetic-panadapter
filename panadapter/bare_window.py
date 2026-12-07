@@ -63,7 +63,7 @@ class BareWindow:
                 src, status, payload = self.q.get_nowait()
                 if status in STATUS_COLORS:
                     self.status[src].config(fg=STATUS_COLORS[status])
-                elif status == "spot" and payload.spotter_base in self.spotters:
+                elif status == "spot" and (self.spotters is None or payload.spotter_base in self.spotters):
                     s = payload
                     self.add_row(f"{s.time:%H%M}Z RBN  {s.khz:9.1f}  {s.call:<10} {s.spotter}")
                 if src == "pota" and status == "live" and payload is not None:

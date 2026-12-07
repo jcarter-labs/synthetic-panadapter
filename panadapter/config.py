@@ -9,6 +9,8 @@ LOCAL_DEFAULT = ["W6YX", "AK6RI-1", "N6TV"]
 REGIONAL_ONLY_DEFAULT = ["K6FOD", "WA7LNW", "ND7K", "K7CO", "NG7M", "N7VVX", "N7TUG",
                          "KD7EFG", "KW7MM", "KW7MM-2"]
 LOGIN_DEFAULT = "N6YU-6"
+CONTINENTAL = "Continental (NA)"
+SELECTIONS = ("Local", "Regional", CONTINENTAL)
 
 # Callsign with optional /portable parts and an optional -SSID (e.g. AK6RI-1, KW7MM-2).
 _CALL = re.compile(r"^(?:[A-Z0-9]{1,4}/)?[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,4}[A-Z](?:/[A-Z0-9]{1,4})?(?:-\d{1,2})?$")
@@ -40,7 +42,11 @@ class Config:
         """Regional is always Local plus the regional-only list."""
         return list(dict.fromkeys(self.local + self.regional_only))
 
-    def spotters(self, selection: str) -> set[str]:
+    def spotters(self, selection: str) -> set[str] | None:
+        """Selected spotter set; None = every spotter the node sends (Continental (NA):
+        the node filter already limits reports to our spotters plus SpotterCont=NA)."""
+        if selection == CONTINENTAL:
+            return None
         return set(self.local if selection == "Local" else self.regional)
 
 

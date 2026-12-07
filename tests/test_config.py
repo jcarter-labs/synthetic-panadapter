@@ -38,3 +38,9 @@ def test_bad_call_is_usage_error(bad, capsys):
 @pytest.mark.parametrize("call", ["W6YX", "AK6RI-1", "KW7MM-2", "W1AW/7", "N6YU-6", "EG5TD", "KH6/N6YU"])
 def test_valid_calls(call):
     assert valid_call(call)
+
+
+def test_continental_selects_all():
+    from panadapter.config import CONTINENTAL, SELECTIONS
+    assert SELECTIONS == ("Local", "Regional", "Continental (NA)")
+    assert parse_args([]).spotters(CONTINENTAL) is None

@@ -65,7 +65,7 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 ### Features (user action → what they see; testable ranges)
 1. **Center frequency:** type MHz (1.8–54.0) and press Enter. The readout and the scale recentre. Invalid input is rejected and the old value is kept.
 2. **Bandwidth:** type kHz (5–500; default 50). The scale spans center ± BW/2.
-3. **DX spotters:** Local = {W6YX, AK6RI-1, N6TV}. Regional = Local + {K6FOD, WA7LNW, ND7K, K7CO, NG7M, N7VVX, N7TUG, KD7EFG, KW7MM, KW7MM-2}. RBN skimmer suffix `-#` is stripped before matching. Changing the setting re-filters within 1 s.
+3. **DX spotters:** Local = {W6YX, AK6RI-1, N6TV}. Regional = Local + {K6FOD, WA7LNW, ND7K, K7CO, NG7M, N7VVX, N7TUG, KD7EFG, KW7MM, KW7MM-2}. RBN skimmer suffix `-#` is stripped before matching. Changing the setting re-filters within 1 s. **Continental (NA)** (user, 2026-12-07): every North American spotter; the node filter adds `SpotterCont=NA` on every connect, so all three choices switch without reconnecting.
 4. **RBN spots:** a DX spot in range from a selected spotter appears within 2 s of the cluster line. Dedup follows §1.
 5. **POTA spots:** activator spots in range appear on the right within one poll (60 s).
 6. **Fade:** fade time is adjustable from 5 to 15 min in 1-min steps. Opacity falls linearly from 100 % at age 0 to 35 % at the fade time, and the spot is removed after that. A repeat spot resets its age.

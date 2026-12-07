@@ -137,3 +137,21 @@ def test_place_labels_drops_lowest_priority_when_full():
 
 def test_place_labels_empty():
     assert place_labels([], 28, 0, 100) == []
+
+
+def test_view_none_selects_all_and_range_limits():
+    st = SpotStore()
+    st.add(rep("NA1", 14040.0, "K1RA-4-#"))
+    st.add(rep("LOC", 14041.0, "W6YX-#"))
+    st.add(rep("FAR", 14100.0, "K1RA-4-#"))
+    assert [m.call for m in st.view(None)] == ["NA1", "LOC", "FAR"]
+    assert [m.call for m in st.view(None, khz_range=(14025, 14075))] == ["NA1", "LOC"]
+    assert [m.call for m in st.view(LOCAL, khz_range=(14025, 14075))] == ["LOC"]
+
+
+def test_range_padding_keeps_edge_merge():
+    st = SpotStore()
+    st.add(rep("EDGE", 14075.2, "W6YX-#", 0))
+    st.add(rep("EDGE", 14074.9, "N6TV-#", 5))
+    v = st.view(LOCAL, khz_range=(14025, 14075))
+    assert len(v) == 1 and v[0].reports == 2

@@ -50,10 +50,15 @@ def test_spot_time_wraps_midnight():
 
 def test_filter_never_excludes_node_dupes_and_matches_skimmer_suffix():
     cmd = spotter_filter_command(["w6yx", "AK6RI-1"])
-    assert cmd == "set dx filter Spotter=W6YX-# OR Spotter=W6YX OR Spotter=AK6RI-1-# OR Spotter=AK6RI-1"
+    assert cmd == ("set dx filter Spotter=W6YX-# OR Spotter=W6YX OR Spotter=AK6RI-1-# OR Spotter=AK6RI-1"
+                   " OR SpotterCont=NA")
     assert "SkimDupe" not in cmd
 
 
 def test_connect_commands_always_include_filter():
     cmds = connect_commands(["N6TV"])
     assert cmds[-1].startswith("set dx filter ") and "N6TV-#" in cmds[-1]
+
+
+def test_filter_without_continent():
+    assert spotter_filter_command(["N6TV"], continent=None) == "set dx filter Spotter=N6TV-# OR Spotter=N6TV"
