@@ -1,0 +1,40 @@
+import pytest
+
+from panadapter.config import LOCAL_DEFAULT, REGIONAL_ONLY_DEFAULT, parse_args, valid_call
+
+
+def test_defaults_are_idea_md_lists():
+    c = parse_args([])
+    assert c.local == ["W6YX", "AK6RI-1", "N6TV"] == LOCAL_DEFAULT
+    assert c.regional == LOCAL_DEFAULT + REGIONAL_ONLY_DEFAULT
+    assert len(c.regional) == 13
+    assert c.login == "N6YU-6"
+
+
+def test_local_override_also_feeds_regional():
+    c = parse_args(["--local", "k6xx, w6yx"])
+    assert c.local == ["K6XX", "W6YX"]
+    assert c.spotters("Local") == {"K6XX", "W6YX"}
+    assert c.regional[:2] == ["K6XX", "W6YX"] and "K6FOD" in c.regional
+
+
+def test_regional_override_replaces_regional_only():
+    c = parse_args(["--regional", "N7XYZ,KW7MM-2"])
+    assert c.regional == LOCAL_DEFAULT + ["N7XYZ", "KW7MM-2"]
+
+
+def test_duplicates_removed():
+    assert parse_args(["--local", "W6YX,w6yx"]).local == ["W6YX"]
+
+
+@pytest.mark.parametrize("bad", ["--local=", "--local=12345", "--regional=W6YX,not a call"])
+def test_bad_call_is_usage_error(bad, capsys):
+    with pytest.raises(SystemExit) as e:
+        parse_args([bad])
+    assert e.value.code == 2
+    assert "error" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("call", ["W6YX", "AK6RI-1", "KW7MM-2", "W1AW/7", "N6YU-6", "EG5TD", "KH6/N6YU"])
+def test_valid_calls(call):
+    assert valid_call(call)

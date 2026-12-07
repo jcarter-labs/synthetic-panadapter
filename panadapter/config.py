@@ -1,0 +1,62 @@
+"""Defaults and command-line options (spotter lists, login, data-source endpoints)."""
+from __future__ import annotations
+
+import argparse
+import re
+from dataclasses import dataclass, field
+
+LOCAL_DEFAULT = ["W6YX", "AK6RI-1", "N6TV"]
+REGIONAL_ONLY_DEFAULT = ["K6FOD", "WA7LNW", "ND7K", "K7CO", "NG7M", "N7VVX", "N7TUG",
+                         "KD7EFG", "KW7MM", "KW7MM-2"]
+LOGIN_DEFAULT = "N6YU-6"
+
+# Callsign with optional /portable parts and an optional -SSID (e.g. AK6RI-1, KW7MM-2).
+_CALL = re.compile(r"^(?:[A-Z0-9]{1,4}/)?[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,4}[A-Z](?:/[A-Z0-9]{1,4})?(?:-\d{1,2})?$")
+
+
+def valid_call(c: str) -> bool:
+    return bool(_CALL.match(c.upper()))
+
+
+def _call_list(text: str) -> list[str]:
+    calls = [c.strip().upper() for c in text.split(",") if c.strip()]
+    if not calls:
+        raise argparse.ArgumentTypeError("empty callsign list")
+    bad = [c for c in calls if not valid_call(c)]
+    if bad:
+        raise argparse.ArgumentTypeError(f"not a callsign: {', '.join(bad)}")
+    return list(dict.fromkeys(calls))
+
+
+@dataclass
+class Config:
+    local: list[str] = field(default_factory=lambda: list(LOCAL_DEFAULT))
+    regional_only: list[str] = field(default_factory=lambda: list(REGIONAL_ONLY_DEFAULT))
+    login: str = LOGIN_DEFAULT
+    sim: bool = False
+
+    @property
+    def regional(self) -> list[str]:
+        """Regional is always Local plus the regional-only list."""
+        return list(dict.fromkeys(self.local + self.regional_only))
+
+    def spotters(self, selection: str) -> set[str]:
+        return set(self.local if selection == "Local" else self.regional)
+
+
+def parse_args(argv: list[str] | None = None) -> Config:
+    p = argparse.ArgumentParser(prog="panadapter", description="DX Spotter bandmap")
+    p.add_argument("--local", type=_call_list, metavar="CALL[,CALL...]",
+                   help="replace the Local spotter list")
+    p.add_argument("--regional", type=_call_list, metavar="CALL[,CALL...]",
+                   help="replace the regional-only spotter list (Regional = Local + these)")
+    p.add_argument("--login", type=lambda s: _call_list(s)[0], default=LOGIN_DEFAULT,
+                   help=f"cluster login (default {LOGIN_DEFAULT})")
+    p.add_argument("--sim", action="store_true", help="use local simulators instead of NC7J/POTA")
+    a = p.parse_args(argv)
+    cfg = Config(login=a.login, sim=a.sim)
+    if a.local:
+        cfg.local = a.local
+    if a.regional:
+        cfg.regional_only = a.regional
+    return cfg
