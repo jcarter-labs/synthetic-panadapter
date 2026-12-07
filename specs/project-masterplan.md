@@ -108,7 +108,10 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 
 **Known limitations**
 - NC7J findings (live, 2026-12-07): the stored default filter for N6YU-6 is `Not Skimmer AND SpotterCont = NA`, which hides all RBN spots, so the app sends its own filter on every connect. Dupes are flagged inside the node (`SkimDupe`) and are dropped only by a filter containing `NOT SkimDupe`. The spot line has no dupe marker. The app's filter has no such term, so every report arrives. Skimmer spotters appear as `CALL-#`, e.g. `AK6RI-1-#`, `K1RA-4-#`.
-- Tk failed to start once in 5 test runs (`ttk/spinbox.tcl` unreadable in the Python install); not reproduced in 3 reruns.
+- Creating a new Tk interpreter per test intermittently failed (`tk.tcl`/`tcl_findLibrary`); tests now share one session root (`conftest.py`).
+- Window captures use PrintWindow on the client area; screen grabs picked up other windows and dimming. The screen list is in client coordinates (title bar and border stripped).
+- The screenshot's large dark-green dots on some spot rows are not drawn; per the user, large dots are connection status, shown as the status-row dots.
+- The offline RBN simulator replays the recorded session, which has no 20 m reports, so offline captures show POTA spots only.
 - How NC7J marks dupes and how to disable its dedup are unverified.
 - POTA has no official schema doc; field names come from one live response (2026-12-07) and community clients.
 - PAT has extra scopes.
@@ -119,7 +122,7 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 2. **[done 2026-12-07]** **Data connections.** Parser and client against the simulator, then the POTA client against the fixture. Then one approved live check on the CM87 most-open band (≤60 s, foreground, committed `scripts/live_check.py`), recording NC7J dupe marks and POTA fields as fixtures. Then a bare window listing live spots. *Test:* simulator disconnect → reconnect plus settings re-sent (assert on the commands received). *Done when* the bare window shows simulator spots and the live check passes.
 3. **[done 2026-12-07]** **Core logic.** filtering, fade, layout, band_advisor. *Test:* table-driven pytest (out-of-set spotter never blocks a later in-set spot; merge at ±300 Hz but not ±301 Hz; opacity at 0, ½ and 1× fade; no label overlap). *Done when* all pass.
 4. **[done 2026-12-07]** **Features.** Controls, click-to-copy, status dots, resize. *Test:* Tk-driven tests (set entry → scale range; click → `clipboard_get()`). *Done when* all 10 features pass at both settings.
-5. **UI match.** Fonts, colors and spacing to the screenshot. *Test:* `measure_layout.py` on the real window at default size, opening size and resized. *Done when* every screen-list row is PASS.
+5. **[done 2026-12-07]** **UI match.** Fonts, colors and spacing to the screenshot. *Test:* `measure_layout.py` on the real window at default size, opening size and resized. *Done when* every screen-list row is PASS.
 
 - **RULE:** Test outside data with real servers before building screens that need it: one approved check per stage, under 60 seconds, foreground, committed script.
 - **RULE:** Get a simple version running early, then add and test features one at a time.
