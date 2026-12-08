@@ -87,6 +87,8 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 
 **USER INPUT (answered 2026-12-07):** all features ship this iteration (1–9, plus 10 added by the user).
 
+**USER INPUT (answered 2026-12-08):** CW only. Both sources drop every spot whose mode is not CW (RTTY, FT8/FT4, SSB, USB, blank), in the app (`Spot.is_cw` in the cluster client and the POTA poller). No mode condition is sent to NC7J yet; that needs a live syntax check first.
+
 ## 3. Architecture — what it's built with  [draft]
 
 **USER INPUT (answered 2026-12-07): Python 3.13 + Tkinter.** Recommended: **Python 3.13 + Tkinter** (standard library: Canvas for the map, ttk for the controls, clipboard built in) with `asyncio`/threads for I/O, `urllib` (stdlib) for POTA, `pytest` for tests, `Pillow` for window capture and measurement. Alternative: PySide6 (Qt), which gives smoother anti-aliased text but adds a ~70 MB dependency.

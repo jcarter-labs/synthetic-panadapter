@@ -38,7 +38,7 @@ def parse_pota(body: bytes | str) -> list[Spot]:
 
 
 class PotaPoller(threading.Thread):
-    """Polls `url` every `period` s; puts ("pota", status, spots|None) on `q`.
+    """Polls `url` every `period` s; puts ("pota", status, CW spots|None) on `q`.
     status: "trying" before each fetch, "live" on success, "down" on failure."""
 
     def __init__(self, q: queue.Queue, url: str = POTA_URL, period: float = 60.0, timeout: float = 15.0):
@@ -57,7 +57,7 @@ class PotaPoller(threading.Thread):
         except (OSError, ValueError):
             self.q.put(("pota", "down", None))
             return
-        self.q.put(("pota", "live", spots))
+        self.q.put(("pota", "live", [s for s in spots if s.is_cw]))
 
     def run(self) -> None:
         while not self._stop.is_set():

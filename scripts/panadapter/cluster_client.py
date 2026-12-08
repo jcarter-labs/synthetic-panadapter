@@ -94,7 +94,8 @@ class ClusterClient(threading.Thread):
                 elif state == "live":
                     spot = parse_line(line)
                     if spot:
-                        self.q.put(("rbn", "spot", spot))
+                        if spot.is_cw:
+                            self.q.put(("rbn", "spot", spot))
                     elif self.raw:
                         self.q.put(("rbn", "text", line))
         self._live = False

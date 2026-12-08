@@ -41,6 +41,24 @@ def test_client_logs_in_sends_settings_and_receives_spots():
     assert statuses[:2] == ["trying", "live"]
 
 
+def test_client_drops_non_cw_spots():
+    cw = recorded_dx_lines()[0]
+    lines = [cw.replace(" CW ", " RTTY "), cw.replace(" CW ", " FT8 "),
+             "DX de N6YU:      14025.0  EG5TD        up 1                           1900Z", cw]
+    sim = ArClusterSim(lines=lines).start()
+    q = queue.Queue()
+    c = ClusterClient(q, "N6YU-6", SPOTTERS, host="127.0.0.1", port=sim.port)
+    c.start()
+    items = drain(q, lambda it: len(spots(it)) >= 1)
+    time.sleep(0.3)
+    while not q.empty():
+        items.append(q.get())
+    c.stop()
+    sim.close()
+    got = spots(items)
+    assert [(s.call, s.mode) for s in got] == [("N6CHU", "CW")]
+
+
 def test_client_reconnects_and_resends_every_setting():
     sim = ArClusterSim(lines=recorded_dx_lines()[:3], drop_after=3).start()
     q = queue.Queue()
@@ -85,6 +103,27 @@ def test_client_down_when_nothing_listens():
     assert [st for _, st, _ in items][:2] == ["trying", "down"]
 
 
+def test_poller_passes_only_cw_spots():
+    sim = PotaSim().start()
+    q = queue.Queue()
+    p = PotaPoller(q, url=sim.url, period=60)
+    p.poll_once()
+    sim.close()
+    live = [pl for _, st, pl in q.queue if st == "live"]
+    assert len(live) == 1 and len(live[0]) == 15
+    assert {s.mode for s in live[0]} == {"CW"}
+
+
+def test_spot_is_cw():
+    from datetime import datetime, timezone
+    from scripts.panadapter.spots import Spot
+    t = datetime(2026, 12, 8, tzinfo=timezone.utc)
+    modes = {m: Spot("K1A", 14030.0, "W6YX-#", t, "rbn", mode=m).is_cw
+             for m in ("CW", "cw", " CW", "RTTY", "FT8", "FT4", "SSB", "USB", "")}
+    assert modes == {"CW": True, "cw": True, " CW": True, "RTTY": False, "FT8": False,
+                     "FT4": False, "SSB": False, "USB": False, "": False}
+
+
 def test_parse_pota_fixture():
     got = parse_pota(FIXTURE.read_bytes())
     assert len(got) == 70
@@ -112,7 +151,7 @@ def test_pota_poller_live_then_down_then_live():
     sim.close()
     items = [q.get_nowait() for _ in range(q.qsize())]
     assert [st for _, st, _ in items] == ["trying", "live", "trying", "down", "trying", "live"]
-    assert len(items[1][2]) == 70
+    assert len(items[1][2]) == 15   # CW only: 15 of the 70 fixture spots
 
 
 def test_client_sends_bye_on_stop():

@@ -28,7 +28,8 @@ uses a standard-library socket and POTA uses `urllib`, so there is nothing to in
 
 ## Key features
 
-- Live CW skimmer spots from NC7J on the left and POTA activators on the right.
+- CW only: live CW skimmer spots from NC7J on the left and CW POTA activators on the right.
+  RTTY, FT8/FT4, SSB and spots with no mode are dropped.
 - Local, Regional and Continental (NA) receiver choices in the *DX spotters* menu.
   Regional includes all Local receivers; Continental accepts any North American receiver.
   Switching is instant, with no reconnect.

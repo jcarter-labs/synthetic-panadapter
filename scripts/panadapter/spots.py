@@ -17,6 +17,12 @@ class Spot:
     extra: dict = field(default_factory=dict, compare=False, hash=False)
 
     @property
+    def is_cw(self) -> bool:
+        """True only for CW spots; the bandmap shows CW only (RTTY, FT8/FT4, SSB and
+        spots with no mode are dropped)."""
+        return self.mode.strip().upper() == "CW"
+
+    @property
     def spotter_base(self) -> str:
         """Spotter call with an RBN '-#' suffix removed (W6YX-# → W6YX)."""
         s = self.spotter.upper()
