@@ -48,14 +48,16 @@ def spotter_matches(field: str, spotter: str) -> bool:
 
 def hourly_counts(rows, spotter: str, band: str = "20m", mode: str = "CW") -> Counter:
     """Counter of UTC hour -> spots by `spotter` on `band` in `mode`.
-    Rows are dicts with the archive's columns: callsign (the spotter), band, mode, date."""
+    Rows are dicts with the archive's columns: callsign (the spotter), band, tx_mode
+    (CW, RTTY, FT8 ...), date. The archive's `mode` column is the spot type (CQ, BEACON,
+    DX ...), not the transmission mode."""
     out: Counter = Counter()
     for r in rows:
         if not spotter_matches(r.get("callsign", ""), spotter):
             continue
         if (r.get("band") or "").strip().lower() != band.lower():
             continue
-        if mode and (r.get("mode") or "").strip().upper() != mode.upper():
+        if mode and (r.get("tx_mode") or "").strip().upper() != mode.upper():
             continue
         try:
             t = datetime.strptime(r["date"].strip()[:19], "%Y-%m-%d %H:%M:%S")
