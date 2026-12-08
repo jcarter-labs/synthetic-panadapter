@@ -6,7 +6,7 @@ import tkinter as tk
 
 from scripts.panadapter.app import CANVAS_BG, LABEL_H, POTA_TEXT, RBN_TEXT, STATUS, App
 from scripts.panadapter.config import Config, parse_args
-from scripts.panadapter.fade import blend, opacity
+from scripts.panadapter.fade import FLOOR, blend, opacity
 from scripts.panadapter.spots import Spot
 from scripts.sim.pota_sim import restamped
 
@@ -125,6 +125,24 @@ def test_pota_color_and_latest_per_activator(app):
     d = drawn(app, "pota")
     assert [(x.call, x.khz) for x in d] == [("K4FT", 14037.0)]
     assert d[0].color == blend(POTA_TEXT, CANVAS_BG, opacity(NOW - timedelta(seconds=10), NOW, 10))
+
+
+def test_listed_pota_spot_stays_at_floor_past_fade_time(app):
+    # N6HU case: last POTA spot 22 min ago, still listed by POTA, fade time 10 min
+    app.q.put(("pota", "live", [pota("N6HU", 14047.0, 22 * 60), pota("K4FT", 14036.0, 0)]))
+    app.drain()
+    app.redraw()
+    got = {d.call: d.color for d in drawn(app, "pota")}
+    assert got == {"N6HU": blend(POTA_TEXT, CANVAS_BG, FLOOR), "K4FT": POTA_TEXT}
+
+
+def test_pota_spot_expires_after_failed_poll(app):
+    app.q.put(("pota", "live", [pota("N6HU", 14047.0, 22 * 60), pota("K4FT", 14036.0, 0)]))
+    app.q.put(("pota", "trying", None))
+    app.q.put(("pota", "down", None))
+    app.drain()
+    app.redraw()
+    assert [d.call for d in drawn(app, "pota")] == ["K4FT"]
 
 
 def test_click_copies_callsign_to_clipboard(app):

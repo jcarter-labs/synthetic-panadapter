@@ -43,6 +43,7 @@ uses a standard-library socket and POTA uses `urllib`, so there is nothing to in
   red disconnected.
 - Adjustable 5–15 minute spot fading, never below 35% before a spot expires. A new
   report of the same station restarts its fade.
+  POTA spots stay at 35% for as long as POTA still lists the activation.
 - Callsign labels that never overlap: crowded stations spread out and keep a leader line
   anchored to their exact frequency. Frequency labels fall on round values.
 - Opens tall and narrow (375 × 1380) and resizes down to 300 × 600, with the scale and

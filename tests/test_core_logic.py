@@ -76,6 +76,13 @@ def test_opacity_linear_to_floor_then_gone(age_s, expect):
     assert got == (None if expect is None else pytest.approx(expect))
 
 
+def test_held_opacity_fades_then_stays_at_floor():
+    from scripts.panadapter.fade import held_opacity
+    assert held_opacity(T0, T0, 10) == 1.0
+    assert held_opacity(T0, T0 + timedelta(minutes=5), 10) == opacity(T0, T0 + timedelta(minutes=5), 10)
+    assert held_opacity(T0, T0 + timedelta(minutes=22), 10) == FLOOR
+
+
 def test_fade_time_clamped_5_to_15():
     assert (clamp_fade(1), clamp_fade(10), clamp_fade(99)) == (5, 10, 15)
     assert opacity(T0, T0 + timedelta(minutes=4, seconds=59), 2) is not None   # clamped to 5 min

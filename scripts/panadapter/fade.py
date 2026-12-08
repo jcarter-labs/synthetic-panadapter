@@ -24,6 +24,13 @@ def opacity(spot_time: datetime, now: datetime, fade_min: int | float) -> float 
     return 1.0 - (1.0 - FLOOR) * age / span
 
 
+def held_opacity(spot_time: datetime, now: datetime, fade_min: int | float) -> float:
+    """Opacity for a spot whose source still lists it (POTA): it fades like any spot,
+    then stays at FLOOR instead of disappearing. The source decides when it goes."""
+    a = opacity(spot_time, now, fade_min)
+    return FLOOR if a is None else a
+
+
 def blend(fg: str, bg: str, alpha: float) -> str:
     """Tk has no per-item alpha: mix #rrggbb `fg` toward `bg` by `alpha` (1 = fg)."""
     f = [int(fg[i:i + 2], 16) for i in (1, 3, 5)]

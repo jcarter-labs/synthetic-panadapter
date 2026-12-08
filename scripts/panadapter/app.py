@@ -15,7 +15,7 @@ from tkinter import ttk
 
 from .cluster_client import ClusterClient
 from .config import SELECTIONS, Config, parse_args
-from .fade import FADE_DEFAULT, FADE_MAX, FADE_MIN, blend, clamp_fade, opacity
+from .fade import FADE_DEFAULT, FADE_MAX, FADE_MIN, blend, clamp_fade, held_opacity, opacity
 from .filtering import SpotStore
 from .layout import Scale, place_labels, ticks
 from .pota_client import PotaPoller
@@ -95,6 +95,7 @@ class App:
         self.q: queue.Queue = queue.Queue()
         self.store = SpotStore()
         self.pota_spots: list[Spot] = []
+        self.pota_listed = False     # True while the latest POTA poll succeeded
         self.center_mhz = DEFAULTS["center_mhz"]
         self.bw_khz = DEFAULTS["bw_khz"]
         self.now = lambda: datetime.now(timezone.utc)
@@ -251,6 +252,10 @@ class App:
                     self.set_status(src, status)
                     if src == "pota" and status == "live" and payload is not None:
                         self.pota_spots = payload
+                        self.pota_listed = True
+                        changed = True
+                    elif src == "pota" and status == "down":
+                        self.pota_listed = False      # last list is stale: normal expiry again
                         changed = True
                 elif status == "spot":
                     self.store.add(payload)
@@ -270,14 +275,16 @@ class App:
 
     # --- drawing ---------------------------------------------------------------------
     def visible(self) -> tuple[list[tuple[str, float, datetime]], list[tuple[str, float, datetime]]]:
-        """(rbn, pota) as (call, kHz, time) inside the span and not yet faded out."""
+        """(rbn, pota) as (call, kHz, time) inside the span and not yet faded out.
+        POTA spots stay (at the fade floor) as long as the latest successful POTA poll
+        lists them; after a failed poll they expire like RBN spots."""
         now, sc, fade = self.now(), self.scale, self.fade_min
         sel = self.cfg.spotters(self.spotters_var.get())
         rbn = [(m.call, m.khz, m.time) for m in self.store.view(sel, now, (sc.lo, sc.hi))
                if sc.contains(m.khz) and opacity(m.time, now, fade) is not None]
         latest: dict[str, Spot] = {}
         for s in self.pota_spots:
-            if sc.contains(s.khz) and opacity(s.time, now, fade) is not None:
+            if sc.contains(s.khz) and (self.pota_listed or opacity(s.time, now, fade) is not None):
                 if s.call not in latest or s.time > latest[s.call].time:
                     latest[s.call] = s
         pota = [(s.call, s.khz, s.time) for s in latest.values()]
@@ -320,7 +327,10 @@ class App:
         for (call, khz, t), ty, ly in zip(spots, targets, placed):
             if ly is None:
                 continue
-            a = opacity(t, now, fade) or 0.0
+            if source == "pota" and self.pota_listed:
+                a = held_opacity(t, now, fade)
+            else:
+                a = opacity(t, now, fade) or 0.0
             fg = blend(color, CANVAS_BG, a)
             line = blend(AXIS_DOT, CANVAS_BG, a)
             cv.create_line(x_scale, ty, x_elbow, ly, x_text - direction * 4, ly, fill=line, tags=("leader", source))
