@@ -1,7 +1,7 @@
 """Initialization check: tools, libraries, GitHub login, repo root, data sources.
 
-Usage:  python tools/init_check.py            # offline checks only
-        python tools/init_check.py --live     # also runs scripts/check_reachability.py (≤60 s)
+Usage:  python scripts/init_check.py            # offline checks only
+        python scripts/init_check.py --live     # also runs scripts/check_reachability.py (≤60 s)
 
 Prints one PASS/FAIL line per check; exit code 0 only if all pass.
 Never prints token values.

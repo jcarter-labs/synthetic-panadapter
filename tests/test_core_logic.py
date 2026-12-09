@@ -2,10 +2,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from scripts.panadapter.fade import FLOOR, blend, clamp_fade, opacity
-from scripts.panadapter.filtering import SpotStore, merge
-from scripts.panadapter.layout import Scale, place_labels, tick_step, ticks
-from scripts.panadapter.spots import Spot
+from synthetic_panadapter.fade import FLOOR, blend, clamp_fade, opacity
+from synthetic_panadapter.filtering import SpotStore, merge
+from synthetic_panadapter.layout import Scale, place_labels, tick_step, ticks
+from synthetic_panadapter.spots import Spot
 
 T0 = datetime(2026, 12, 7, 19, 40, tzinfo=timezone.utc)
 LOCAL = {"W6YX", "AK6RI-1", "N6TV"}
@@ -77,7 +77,7 @@ def test_opacity_linear_to_floor_then_gone(age_s, expect):
 
 
 def test_held_opacity_fades_then_stays_at_floor():
-    from scripts.panadapter.fade import held_opacity
+    from synthetic_panadapter.fade import held_opacity
     assert held_opacity(T0, T0, 10) == 1.0
     assert held_opacity(T0, T0 + timedelta(minutes=5), 10) == opacity(T0, T0 + timedelta(minutes=5), 10)
     assert held_opacity(T0, T0 + timedelta(minutes=22), 10) == FLOOR

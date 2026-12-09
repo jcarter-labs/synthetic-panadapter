@@ -2,11 +2,11 @@
 import queue
 import time
 
-from scripts.panadapter.cluster_client import ClusterClient
-from scripts.panadapter.cluster_parser import connect_commands
-from scripts.panadapter.pota_client import PotaPoller, parse_pota
-from scripts.sim.arcluster_sim import ArClusterSim, recorded_dx_lines
-from scripts.sim.pota_sim import FIXTURE, PotaSim
+from synthetic_panadapter.cluster_client import ClusterClient
+from synthetic_panadapter.cluster_parser import connect_commands
+from synthetic_panadapter.pota_client import PotaPoller, parse_pota
+from synthetic_panadapter.sim.arcluster_sim import ArClusterSim, recorded_dx_lines
+from synthetic_panadapter.sim.pota_sim import FIXTURE, PotaSim
 
 SPOTTERS = ["W6YX", "AK6RI-1", "N6TV"]
 
@@ -116,7 +116,7 @@ def test_poller_passes_only_cw_spots():
 
 def test_spot_is_cw():
     from datetime import datetime, timezone
-    from scripts.panadapter.spots import Spot
+    from synthetic_panadapter.spots import Spot
     t = datetime(2026, 12, 8, tzinfo=timezone.utc)
     modes = {m: Spot("K1A", 14030.0, "W6YX-#", t, "rbn", mode=m).is_cw
              for m in ("CW", "cw", " CW", "RTTY", "FT8", "FT4", "SSB", "USB", "")}

@@ -2,13 +2,31 @@
 
 DX Spotter (Synthetic Panadapter) is a Python desktop app for Windows 11 that shows live
 CW activity from the NC7J cluster and Parks on the Air (POTA) on one band map. It needs
-Python 3.13 from python.org (which includes Tkinter) and nothing else. In PowerShell,
-from the repository folder:
+Python 3.13 from python.org (which includes Tkinter). In PowerShell, from the repository
+folder, install it once into a virtual environment:
 
 ```
 py -3.13 -m venv .venv
-.venv\Scripts\python.exe -m scripts.panadapter --login YOUR-APP-CALLSIGN
+.venv\Scripts\python.exe -m pip install -e .
 ```
+
+Then start it with the installed command:
+
+```
+.venv\Scripts\synthetic-panadapter.exe --login YOUR-APP-CALLSIGN
+```
+
+With the environment activated (`.venv\Scripts\Activate.ps1`), `synthetic-panadapter` alone
+works, as does `python -m synthetic_panadapter`. The install is editable: code changes take
+effect without reinstalling.
+
+When you close the window the app saves the center frequency, bandwidth, DX spotters
+choice, fade time, login, receiver lists and window size and position to
+`%APPDATA%\synthetic-panadapter\settings.json`, and opens with them next time.
+`--login`, `--local` and `--regional` override the saved values. Delete the file to return
+to the defaults; a damaged or partly invalid file falls back to the defaults for the bad
+fields. A window saved on a monitor that is no longer connected opens at the same size in
+the default position.
 
 Replace YOUR-APP-CALLSIGN with your NC7J login, including an SSID. The app sets its own
 filter on NC7J every time it connects, so use an SSID that no other program uses. Add
@@ -19,12 +37,14 @@ the real window on the built-in simulators with no network.
   <img src="figures/screenshot-actual.png" alt="DX Spotter showing RBN spots on the left and POTA spots on the right of a 14.025–14.075 MHz scale" width="360">
 </p>
 
-The app lives in `scripts/panadapter`. It separates the window and controls (`app.py`), the
+The app is the `synthetic_panadapter` package in `src/`. It separates the window and controls (`app.py`), the
 NC7J client and line parser (`cluster_client.py`, `cluster_parser.py`), the POTA client
 (`pota_client.py`), local de-duplication (`filtering.py`), spot fading (`fade.py`), the
 frequency scale and label placement (`layout.py`) and the command-line options
 (`config.py`). Tkinter provides the window and draws the band map on a canvas; the cluster
-uses a standard-library socket and POTA uses `urllib`, so there is nothing to install.
+uses a standard-library socket and POTA uses `urllib`. The only dependency is `tzdata`,
+which Windows needs for time zones. The offline simulators and their recorded data are in
+`src/synthetic_panadapter/sim/`.
 
 ## Key features
 
@@ -67,3 +87,17 @@ uses a standard-library socket and POTA uses `urllib`, so there is nothing to in
 
 RBN skimmers appear on the cluster as `CALL-#` (for example `AK6RI-1-#`); the app matches
 them against the plain callsigns above.
+
+## Development
+
+```
+.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.venv\Scripts\python.exe -m pytest
+```
+
+`scripts/` holds developer and live-check scripts that are not installed with the app;
+`tests/` holds the test suite; `docs/` holds reports.
+
+## License
+
+MIT. See `LICENSE`.

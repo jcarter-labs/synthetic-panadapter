@@ -38,3 +38,6 @@ desktop.ini
 
 # --- Editor cruft ---
 .obsidian/
+
+# --- Generated HTML reports (docs/ only) ---
+/docs/*.html

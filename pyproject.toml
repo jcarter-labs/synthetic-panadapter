@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "synthetic-panadapter"
+version = "0.1.0"
+description = "Band map of live CW spots from the NC7J cluster and POTA"
+readme = "README.md"
+requires-python = ">=3.13"
+classifiers = ["License :: OSI Approved :: MIT License"]
+# zoneinfo needs tzdata on Windows, which ships no system time-zone database.
+dependencies = ["tzdata; sys_platform == 'win32'"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pillow"]
+
+[project.scripts]
+synthetic-panadapter = "synthetic_panadapter.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"synthetic_panadapter.sim" = ["data/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

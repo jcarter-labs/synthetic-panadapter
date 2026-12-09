@@ -1,9 +1,9 @@
 """Measure the bandmap window's layout from pixels and compare it with the screen list.
 
 Usage:
-  python tools/measure_layout.py figures/screenshot.png            # measure an image
-  python tools/measure_layout.py --window "DX Spotter"              # capture a live window
-  python tools/measure_layout.py IMAGE --compare specs/screen_list.json [--tol 3]
+  python scripts/measure_layout.py figures/screenshot.png            # measure an image
+  python scripts/measure_layout.py --window "DX Spotter"              # capture a live window
+  python scripts/measure_layout.py IMAGE --compare specs/screen_list.json [--tol 3]
 
 Everything is measured from pixels; nothing is read from the app.
 Coordinates are client-area pixels: the title bar and window border are stripped first.

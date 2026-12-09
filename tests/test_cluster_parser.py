@@ -1,9 +1,9 @@
 from datetime import datetime, timezone
-from pathlib import Path
 
-from scripts.panadapter.cluster_parser import connect_commands, is_prompt, parse_line, spot_time, spotter_filter_command
+from synthetic_panadapter.sim.arcluster_sim import FIXTURE
+from synthetic_panadapter.cluster_parser import connect_commands, is_prompt, parse_line, spot_time, spotter_filter_command
 
-FIX = Path(__file__).parent / "fixtures" / "nc7j_session_20261207T1938Z.txt"
+FIX = FIXTURE
 NOW = datetime(2026, 12, 7, 19, 39, 30, tzinfo=timezone.utc)
 
 

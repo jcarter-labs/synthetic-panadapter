@@ -4,11 +4,11 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import tkinter as tk
 
-from scripts.panadapter.app import CANVAS_BG, LABEL_H, POTA_TEXT, RBN_TEXT, STATUS, App
-from scripts.panadapter.config import Config, parse_args
-from scripts.panadapter.fade import FLOOR, blend, opacity
-from scripts.panadapter.spots import Spot
-from scripts.sim.pota_sim import restamped
+from synthetic_panadapter.app import CANVAS_BG, LABEL_H, POTA_TEXT, RBN_TEXT, STATUS, App
+from synthetic_panadapter.config import Config, parse_args
+from synthetic_panadapter.fade import FLOOR, blend, opacity
+from synthetic_panadapter.spots import Spot
+from synthetic_panadapter.sim.pota_sim import restamped
 
 NOW = datetime(2026, 12, 7, 20, 0, tzinfo=timezone.utc)
 

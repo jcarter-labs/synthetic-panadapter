@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.panadapter.config import LOCAL_DEFAULT, REGIONAL_ONLY_DEFAULT, parse_args, valid_call
+from synthetic_panadapter.config import LOCAL_DEFAULT, REGIONAL_ONLY_DEFAULT, parse_args, valid_call
 
 
 def test_defaults_are_idea_md_lists():
@@ -41,6 +41,6 @@ def test_valid_calls(call):
 
 
 def test_continental_selects_all():
-    from scripts.panadapter.config import CONTINENTAL, SELECTIONS
+    from synthetic_panadapter.config import CONTINENTAL, SELECTIONS
     assert SELECTIONS == ("Local", "Regional", "Continental (NA)")
     assert parse_args([]).spotters(CONTINENTAL) is None

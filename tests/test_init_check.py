@@ -1,4 +1,4 @@
-from tools.init_check import parse_scopes, scope_check, token_check
+from scripts.init_check import parse_scopes, scope_check, token_check
 
 GH = """github.com
   ✓ Logged in to github.com account someone (keyring)

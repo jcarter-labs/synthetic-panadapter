@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from scripts.panadapter.band_advisor import most_open_band  # noqa: E402
+from synthetic_panadapter.band_advisor import most_open_band  # noqa: E402
 
 HOST, PORT = "dxc.ng7m.com", 7373
 BUDGET_S = 55.0

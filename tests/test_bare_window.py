@@ -2,10 +2,10 @@
 import time
 import tkinter as tk
 
-from scripts.panadapter.bare_window import STATUS_COLORS, BareWindow
-from scripts.panadapter.config import Config
-from scripts.sim.arcluster_sim import ArClusterSim
-from scripts.sim.pota_sim import PotaSim
+from synthetic_panadapter.bare_window import STATUS_COLORS, BareWindow
+from synthetic_panadapter.config import Config
+from synthetic_panadapter.sim.arcluster_sim import ArClusterSim
+from synthetic_panadapter.sim.pota_sim import PotaSim
 
 # Recorded line from a Regional spotter (K6FOD) plus one from an outsider.
 LINES = [
