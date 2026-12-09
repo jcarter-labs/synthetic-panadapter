@@ -36,6 +36,7 @@ class Config:
     regional_only: list[str] = field(default_factory=lambda: list(REGIONAL_ONLY_DEFAULT))
     login: str = LOGIN_DEFAULT
     sim: bool = False
+    given: set[str] = field(default_factory=set)   # options set on the command line
 
     @property
     def regional(self) -> list[str]:
@@ -56,13 +57,17 @@ def parse_args(argv: list[str] | None = None) -> Config:
                    help="replace the Local spotter list")
     p.add_argument("--regional", type=_call_list, metavar="CALL[,CALL...]",
                    help="replace the regional-only spotter list (Regional = Local + these)")
-    p.add_argument("--login", type=lambda s: _call_list(s)[0], default=LOGIN_DEFAULT,
+    p.add_argument("--login", type=lambda s: _call_list(s)[0], default=None,
                    help=f"cluster login (default {LOGIN_DEFAULT})")
     p.add_argument("--sim", action="store_true", help="use local simulators instead of NC7J/POTA")
     a = p.parse_args(argv)
-    cfg = Config(login=a.login, sim=a.sim)
+    cfg = Config(login=a.login or LOGIN_DEFAULT, sim=a.sim)
+    if a.login:
+        cfg.given.add("login")
     if a.local:
         cfg.local = a.local
+        cfg.given.add("local")
     if a.regional:
         cfg.regional_only = a.regional
+        cfg.given.add("regional_only")
     return cfg

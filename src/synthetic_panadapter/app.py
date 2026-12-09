@@ -8,17 +8,21 @@ second for fading); all network I/O runs in worker threads.
 from __future__ import annotations
 
 import queue
+import sys
 import tkinter as tk
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from tkinter import ttk
 
+from . import settings
 from .cluster_client import ClusterClient
 from .config import SELECTIONS, Config, parse_args
 from .fade import FADE_DEFAULT, FADE_MAX, FADE_MIN, blend, clamp_fade, held_opacity, opacity
 from .filtering import SpotStore
 from .layout import Scale, place_labels, ticks
 from .pota_client import PotaPoller
+from .settings import BW_KHZ_RANGE, CENTER_MHZ_RANGE
 from .spots import Spot
 
 # Palette sampled from figures/screenshot.png
@@ -44,8 +48,6 @@ FONT_FIELD = ("Segoe UI", 11)
 FONT_SOURCE = ("Segoe UI", 10, "bold")
 FONT_TICK = ("Segoe UI", 8)
 
-CENTER_MHZ_RANGE = (1.8, 54.0)
-BW_KHZ_RANGE = (5.0, 500.0)
 DEFAULTS = {"center_mhz": 14.050, "bw_khz": 50.0, "spotters": "Regional", "fade_min": FADE_DEFAULT}
 MIN_SIZE = (300, 600)
 OPEN_SIZE = (375, 1380)       # client area of figures/screenshot.png (375 x 1417 incl. 37-px title bar)
@@ -78,6 +80,21 @@ TOP_PAD, BOTTOM_PAD = 17, 15  # end ticks at client y 255 and 1354 (canvas y 17,
 RIGHT_SCALE_INSET = 7         # right scale dots at client x 358 (canvas x 347 of 353)
 
 
+def screen_area(root: tk.Tk) -> tuple[int, int, int, int]:
+    """(x, y, width, height) of the desktop across all monitors. Tk reports only the
+    primary monitor on Windows, which would drop a window saved on a second monitor."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            m = ctypes.windll.user32.GetSystemMetrics
+            area = (m(76), m(77), m(78), m(79))   # SM_X/Y/CX/CYVIRTUALSCREEN
+            if area[2] > 0 and area[3] > 0:
+                return area
+        except (AttributeError, OSError):
+            pass
+    return (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
+
+
 @dataclass
 class Drawn:
     call: str
@@ -90,14 +107,17 @@ class Drawn:
 
 class App:
     def __init__(self, root: tk.Tk, cfg: Config, cluster_addr: tuple[str, int] | None = None,
-                 pota_url: str | None = None, pota_period: float = 60.0, connect: bool = True):
+                 pota_url: str | None = None, pota_period: float = 60.0, connect: bool = True,
+                 saved: dict | None = None, settings_file: Path | None = None):
         self.root, self.cfg = root, cfg
+        self.saved = settings.clean(saved or {})
+        self.settings_file = settings_file      # None: nothing is saved on close
         self.q: queue.Queue = queue.Queue()
         self.store = SpotStore()
         self.pota_spots: list[Spot] = []
         self.pota_listed = False     # True while the latest POTA poll succeeded
-        self.center_mhz = DEFAULTS["center_mhz"]
-        self.bw_khz = DEFAULTS["bw_khz"]
+        self.center_mhz = self.saved.get("center_mhz", DEFAULTS["center_mhz"])
+        self.bw_khz = self.saved.get("bw_khz", DEFAULTS["bw_khz"])
         self.now = lambda: datetime.now(timezone.utc)
         self.drawn: list[Drawn] = []
         self.item_call: dict[int, str] = {}
@@ -117,7 +137,10 @@ class App:
         r.title("DX Spotter")
         r.configure(bg=BG)
         r.geometry(f"{OPEN_SIZE[0]}x{OPEN_SIZE[1]}")
+        if "window" in self.saved:
+            r.geometry(settings.place_window(self.saved["window"], screen_area(r), MIN_SIZE))
         r.minsize(*MIN_SIZE)
+        r.protocol("WM_DELETE_WINDOW", self.close)
         st = ttk.Style(r)
         st.theme_use("clam")
         st.configure("TLabel", background=BG, foreground=MUTED, font=FONT_LABEL)
@@ -154,12 +177,12 @@ class App:
 
         lab("DX spotters", **G["label_l2"])
         lab("Fade time", **G["label_r2"])
-        self.spotters_var = tk.StringVar(value=DEFAULTS["spotters"])
+        self.spotters_var = tk.StringVar(value=self.saved.get("spotters", DEFAULTS["spotters"]))
         self.spotters_box = ttk.Combobox(r, textvariable=self.spotters_var, values=SELECTIONS,
                                          state="readonly", font=FONT_FIELD)
         self.spotters_box.place(**G["field_l2"])
         self.spotters_box.bind("<<ComboboxSelected>>", lambda e: self.redraw())
-        self.fade_var = tk.StringVar(value=f"{DEFAULTS['fade_min']} min")
+        self.fade_var = tk.StringVar(value=f"{self.saved.get('fade_min', DEFAULTS['fade_min'])} min")
         self.fade_box = ttk.Spinbox(r, textvariable=self.fade_var, state="readonly", command=self.redraw,
                                     values=tuple(f"{m} min" for m in range(FADE_MIN, FADE_MAX + 1)),
                                     font=FONT_FIELD)
@@ -221,6 +244,27 @@ class App:
         self.bw_var.set(f"{self.bw_khz:g}")
         self._set_readout()
         self.redraw()
+
+    def values(self) -> dict:
+        """Current settings, in the form settings.save writes."""
+        r = self.root
+        r.update_idletasks()
+        return {
+            "center_mhz": self.center_mhz, "bw_khz": self.bw_khz,
+            "spotters": self.spotters_var.get(), "fade_min": self.fade_min,
+            "login": self.cfg.login, "local": self.cfg.local, "regional_only": self.cfg.regional_only,
+            "window": {"w": r.winfo_width(), "h": r.winfo_height(), "x": r.winfo_x(), "y": r.winfo_y()},
+        }
+
+    def close(self) -> None:
+        """Window close: save settings (a failed write must not block closing), then quit."""
+        if self.settings_file is not None:
+            try:
+                self.apply_entries()        # an edit not yet confirmed with Enter still counts
+                settings.save(self.settings_file, self.values())
+            except OSError:
+                pass
+        self.root.destroy()
 
     def set_status(self, src: str, status: str) -> None:
         c, oid = self.dots[src]
@@ -356,6 +400,9 @@ class App:
 
 def main(argv: list[str] | None = None) -> int:
     cfg = parse_args(argv)
+    path = settings.settings_path()
+    saved = settings.load(path)
+    settings.apply_to_config(cfg, saved)
     root = tk.Tk()
     sims = []
     cluster_addr = pota_url = None
@@ -365,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
         a, p = ArClusterSim(rate=2, loop=True).start(), PotaSim(restamp=True).start()
         sims = [a, p]
         cluster_addr, pota_url = ("127.0.0.1", a.port), p.url
-    app = App(root, cfg, cluster_addr, pota_url)
+    app = App(root, cfg, cluster_addr, pota_url, saved=saved, settings_file=path)
     app.start()
     try:
         root.mainloop()

@@ -133,6 +133,8 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 4. **[done 2026-12-07]** **Features.** Controls, click-to-copy, status dots, resize. *Test:* Tk-driven tests (set entry → scale range; click → `clipboard_get()`). *Done when* all 10 features pass at both settings.
 5. **[done 2026-12-07]** **UI match.** Fonts, colors and spacing to the screenshot. *Test:* `measure_layout.py` on the real window at default size, opening size and resized. *Done when* every screen-list row is PASS.
 
+6. **Saved settings.** Save controls, login, receiver lists and window geometry to `%APPDATA%\synthetic-panadapter\settings.json` on close; reload on start; command-line options win. *Test:* `tests/test_settings.py` (invalid fields dropped, corrupt file, round trip, off-screen window, save failure still closes). *Done when* the app reopens with the settings it closed with.
+
 - **RULE:** Test outside data with real servers before building screens that need it: one approved check per stage, under 60 seconds, foreground, committed script.
 - **RULE:** Get a simple version running early, then add and test features one at a time.
 

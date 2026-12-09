@@ -20,6 +20,14 @@ With the environment activated (`.venv\Scripts\Activate.ps1`), `synthetic-panada
 works, as does `python -m synthetic_panadapter`. The install is editable: code changes take
 effect without reinstalling.
 
+When you close the window the app saves the center frequency, bandwidth, DX spotters
+choice, fade time, login, receiver lists and window size and position to
+`%APPDATA%\synthetic-panadapter\settings.json`, and opens with them next time.
+`--login`, `--local` and `--regional` override the saved values. Delete the file to return
+to the defaults; a damaged or partly invalid file falls back to the defaults for the bad
+fields. A window saved on a monitor that is no longer connected opens at the same size in
+the default position.
+
 Replace YOUR-APP-CALLSIGN with your NC7J login, including an SSID. The app sets its own
 filter on NC7J every time it connects, so use an SSID that no other program uses. Add
 `--local CALL,...` or `--regional CALL,...` to replace the receiver lists, or `--sim` to run
