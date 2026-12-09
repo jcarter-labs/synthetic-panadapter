@@ -34,7 +34,7 @@ filter on NC7J every time it connects, so use an SSID that no other program uses
 the real window on the built-in simulators with no network.
 
 <p align="center">
-  <img src="figures/screenshot-actual.png" alt="DX Spotter showing RBN spots on the left and POTA spots on the right of a 14.025–14.075 MHz scale" width="360">
+  <img src="figures/screenshot-actual.png" alt="Synthetic Panadapter showing live RBN spots on the left and POTA spots on the right of a 14.020–14.080 MHz scale" width="360">
 </p>
 
 The app is the `synthetic_panadapter` package in `src/`. It separates the window and controls (`app.py`), the
