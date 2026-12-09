@@ -97,3 +97,7 @@ them against the plain callsigns above.
 
 `scripts/` holds developer and live-check scripts that are not installed with the app;
 `tests/` holds the test suite; `docs/` holds reports.
+
+## License
+
+MIT. See `LICENSE`.
