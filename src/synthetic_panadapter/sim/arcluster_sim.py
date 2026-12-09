@@ -1,7 +1,8 @@
 """Local AR-Cluster v6 simulator for offline tests and the bare window.
 
-Speaks the NC7J login dialogue recorded in tests/fixtures/nc7j_session_*.txt, records
-every command a client sends, and replays DX lines. Options:
+Speaks the NC7J login dialogue recorded in sim/data/nc7j_session_*.txt, records every
+command a client sends, and replays DX lines: by default the made-up demo spots below,
+then the recorded session. Options:
   drop_after   close the connection after N DX lines (reconnect tests)
   delay_first  answer the first login with NC7J's "retry in N seconds" message
 Run standalone:  python -m synthetic_panadapter.sim.arcluster_sim [--port 7373] [--rate 2]
@@ -27,6 +28,25 @@ def recorded_dx_lines(path: Path = FIXTURE) -> list[str]:
     return out
 
 
+# Made-up spots, not recorded: Local and Regional receivers inside the app's opening
+# window (14.025-14.075 MHz), so --sim shows RBN spots at startup. The recorded session
+# has none there. N6CHU is heard by two receivers 100 Hz apart, to exercise the merge.
+DEMO_SPOTS = [
+    ("W6YX-#", 14030.5, "N6CHU", 24, 24),
+    ("N6TV-#", 14030.6, "N6CHU", 18, 24),
+    ("AK6RI-1-#", 14041.0, "WA0I", 21, 26),
+    ("K6FOD-#", 14052.3, "HA8WY", 12, 22),
+    ("ND7K-#", 14058.9, "KM3T", 15, 28),
+    ("W6YX-#", 14066.2, "LU4AA", 9, 20),
+]
+
+
+def demo_dx_lines() -> list[str]:
+    """DEMO_SPOTS as AR-Cluster DX lines (time 0000Z; the simulator restamps on send)."""
+    return [f"DX de {sp + ':':<10} {khz:7.1f}  {call:<12} CW {db} dB {wpm} WPM CQ             0000Z"
+            for sp, khz, call, db, wpm in DEMO_SPOTS]
+
+
 def restamp(line: str, now: datetime | None = None) -> str:
     """Replace the trailing HHMMZ with the current UTC time."""
     now = now or datetime.now(timezone.utc)
@@ -36,7 +56,7 @@ def restamp(line: str, now: datetime | None = None) -> str:
 class ArClusterSim:
     def __init__(self, lines: list[str] | None = None, port: int = 0, rate: float = 50.0,
                  drop_after: int | None = None, delay_first: int | None = None, loop: bool = False):
-        self.lines = lines if lines is not None else recorded_dx_lines()
+        self.lines = lines if lines is not None else demo_dx_lines() + recorded_dx_lines()
         self.rate, self.drop_after, self.delay_first, self.loop = rate, drop_after, delay_first, loop
         self.commands: list[list[str]] = []   # per connection
         self.logins: list[str] = []

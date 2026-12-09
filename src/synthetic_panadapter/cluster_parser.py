@@ -1,6 +1,6 @@
 """AR-Cluster v6 telnet lines → Spots, plus the settings sent on every connect.
 
-Spot line format, as recorded from NC7J (tests/fixtures/nc7j_session_*.txt):
+Spot line format, as recorded from NC7J (sim/data/nc7j_session_*.txt):
   DX de K1RA-4-#:  21034.2  N6CHU        CW 31 dB 24 WPM CQ             1938Z
   DX de KM3T-3-2-#: 7033.6  N3RD         CW 36 dB 25 WPM CQ             1939Z
 Dupes are NOT marked in the line text: NC7J flags them internally (SkimDupe) and only
