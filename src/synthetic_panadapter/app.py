@@ -1,6 +1,6 @@
 """DX Spotter: the bandmap window.
 
-  python -m scripts.panadapter [--sim] [--local CALL,...] [--regional CALL,...] [--login CALL]
+  python -m synthetic_panadapter [--sim] [--local CALL,...] [--regional CALL,...] [--login CALL]
 
 The UI thread only drains a queue (every 100 ms) and redraws (on change, and every
 second for fading); all network I/O runs in worker threads.
@@ -50,7 +50,7 @@ DEFAULTS = {"center_mhz": 14.050, "bw_khz": 50.0, "spotters": "Regional", "fade_
 MIN_SIZE = (300, 600)
 OPEN_SIZE = (375, 1380)       # client area of figures/screenshot.png (375 x 1417 incl. 37-px title bar)
 
-# Client-px placement (x, y, relative widths) tuned with tools/measure_layout.py.
+# Client-px placement (x, y, relative widths) tuned with scripts/measure_layout.py.
 G = {
     "heading": dict(x=9, y=6),
     "readout": dict(x=9, y=28),
@@ -360,8 +360,8 @@ def main(argv: list[str] | None = None) -> int:
     sims = []
     cluster_addr = pota_url = None
     if cfg.sim:
-        from scripts.sim.arcluster_sim import ArClusterSim
-        from scripts.sim.pota_sim import PotaSim
+        from synthetic_panadapter.sim.arcluster_sim import ArClusterSim
+        from synthetic_panadapter.sim.pota_sim import PotaSim
         a, p = ArClusterSim(rate=2, loop=True).start(), PotaSim(restamp=True).start()
         sims = [a, p]
         cluster_addr, pota_url = ("127.0.0.1", a.port), p.url

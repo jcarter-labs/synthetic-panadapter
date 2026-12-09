@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from tools.measure_layout import client_box, compare, expected_at_size, expected_ticks, measure
+from scripts.measure_layout import client_box, compare, expected_at_size, expected_ticks, measure
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOT = ROOT / "figures" / "screenshot.png"
@@ -64,7 +64,7 @@ def test_measure_synthetic_image():
 def test_capture_real_tk_window(tk_root):
     import tkinter as tk
 
-    from tools.measure_layout import capture_window
+    from scripts.measure_layout import capture_window
 
     root = tk.Toplevel(tk_root)
     root.title("measure-layout-capture-test")

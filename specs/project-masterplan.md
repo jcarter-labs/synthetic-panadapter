@@ -63,7 +63,7 @@ Status tags: **[draft]** awaits review, **[open]** needs a user answer or a live
 | 13 | Faded spots shown in lighter gray/teal | both sides | KI5O, W1SCL |
 | 14 | Large filled dots | both sides | connection status (user): green live, red no connection, amber trying |
 
-Measured reference (authoritative for pass/fail): `specs/screen_list.json`, produced by `tools/measure_layout.py`. Scale 21.975 px/kHz; ticks 14075→14025 kHz at y 292, 402, 622, 842, 1061, 1281, 1391; canvas interior x 12–362, y 276–1404; axis x 70; fields at y 162–191 and 214–241; status dots at x 16 and 358, y 260, 12 px. The approximate positions in the table are descriptive only.
+Measured reference (authoritative for pass/fail): `specs/screen_list.json`, produced by `scripts/measure_layout.py`. Scale 21.975 px/kHz; ticks 14075→14025 kHz at y 292, 402, 622, 842, 1061, 1281, 1391; canvas interior x 12–362, y 276–1404; axis x 70; fields at y 162–191 and 214–241; status dots at x 16 and 358, y 260, 12 px. The approximate positions in the table are descriptive only.
 
 **Defaults.** Proposed defaults are the screenshot values: center 14.050, BW 50, Regional, fade 10 min. Second tested setting: 7.030 MHz, 20 kHz, Local, 5 min.
 
@@ -99,7 +99,7 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 
 - **RULE:** Keep the app responsive, never stuck waiting on data or input.
 
-**Modules** (each testable alone; app modules live in `scripts/panadapter/`):
+**Modules** (each testable alone; app modules live in `src/synthetic_panadapter/`):
 - `spots.py`: the Spot dataclass (call, kHz, spotter, time, source).
 - `cluster_parser.py`: AR-Cluster `DX de` line → Spot, plus dupe-mark detection.
 - `cluster_client.py`: telnet thread. Login, settings sent on every connect, reconnect with backoff, queue to the UI.
@@ -109,8 +109,8 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 - `layout.py`: kHz ↔ px mapping, label declutter, leader-line geometry.
 - `band_advisor.py`: CM87 local time → most open band, used for live tests.
 - `app.py`: Tk window and controls; drains queues with `after()`.
-- `scripts/sim/`: fake AR-Cluster telnet server and local POTA fixture server.
-- `tools/measure_layout.py`: captures the window and compares it with the screen list.
+- `src/synthetic_panadapter/sim/`: fake AR-Cluster telnet server and local POTA fixture server.
+- `scripts/measure_layout.py`: captures the window and compares it with the screen list.
 - `scripts/live_check.py`: the approved ≤60 s live check.
 
 - **RULE:** Keep a short known-limitations list in the masterplan; update it as we go.

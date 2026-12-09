@@ -1,5 +1,5 @@
 {
- "_source": "Measured from figures/screenshot.png by tools/measure_layout.py (2026-12-07); client-area pixel coordinates (title bar and border stripped).",
+ "_source": "Measured from figures/screenshot.png by scripts/measure_layout.py (2026-12-07); client-area pixel coordinates (title bar and border stripped).",
  "_ticks_khz": [
   14075,
   14070,

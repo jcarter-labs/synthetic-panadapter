@@ -1,7 +1,7 @@
 """Bare live-data window: connection status and a rolling list of RBN and POTA spots.
 
-  python -m scripts.panadapter.bare_window            # live NC7J + POTA
-  python -m scripts.panadapter.bare_window --sim      # local simulators
+  python -m synthetic_panadapter.bare_window            # live NC7J + POTA
+  python -m synthetic_panadapter.bare_window --sim      # local simulators
 The UI thread only drains a queue (every 100 ms); all I/O runs in worker threads.
 """
 from __future__ import annotations
@@ -80,8 +80,8 @@ def main(argv: list[str] | None = None) -> int:
     sims = []
     cluster_addr = pota_url = None
     if cfg.sim:
-        from scripts.sim.arcluster_sim import ArClusterSim
-        from scripts.sim.pota_sim import PotaSim
+        from synthetic_panadapter.sim.arcluster_sim import ArClusterSim
+        from synthetic_panadapter.sim.pota_sim import PotaSim
         a, p = ArClusterSim(rate=2, loop=True).start(), PotaSim().start()
         sims = [a, p]
         cluster_addr, pota_url = ("127.0.0.1", a.port), p.url
