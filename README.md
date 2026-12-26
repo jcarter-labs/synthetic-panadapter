@@ -2,23 +2,28 @@
 
 DX Spotter (Synthetic Panadapter) is a Python desktop app for Windows 11 that shows live
 CW activity from the NC7J cluster and Parks on the Air (POTA) on one band map. It needs
-Python 3.13 from python.org (which includes Tkinter). In PowerShell, from the repository
-folder, install it once into a virtual environment:
+Python 3.13 from python.org (which includes Tkinter). In PowerShell, install it once with
+[pipx](https://pipx.pypa.io), which puts the command on your PATH so it runs from any folder:
 
 ```
-py -3.13 -m venv .venv
-.venv\Scripts\python.exe -m pip install -e .
+py -3.13 -m pip install --user pipx
+py -3.13 -m pipx ensurepath
 ```
 
-Then start it with the installed command:
+Open a new terminal, then install the app from the repository folder:
 
 ```
-.venv\Scripts\synthetic-panadapter.exe --login YOUR-APP-CALLSIGN
+pipx install -e . --python 3.13
 ```
 
-With the environment activated (`.venv\Scripts\Activate.ps1`), `synthetic-panadapter` alone
-works, as does `python -m synthetic_panadapter`. The install is editable: code changes take
-effect without reinstalling.
+Then start it from anywhere:
+
+```
+synthetic-panadapter --login YOUR-APP-CALLSIGN
+```
+
+The install is editable: code changes take effect without reinstalling. `python -m
+synthetic_panadapter` also works inside the development environment below.
 
 When you close the window the app saves the center frequency, bandwidth, DX spotters
 choice, fade time, login, receiver lists and window size and position to
