@@ -41,3 +41,12 @@ desktop.ini
 
 # --- Generated HTML reports (docs/ only) ---
 /docs/*.html
+
+# --- Session handoff notes ---
+handoff*.md
+
+# --- RadCom article proof (local only, not for the public repo) ---
+/radcom-ai-article/
+
+# --- Generated HTML (explainers, reports) ---
+*.html
