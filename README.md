@@ -42,6 +42,9 @@ the real window on the built-in simulators with no network.
   <img src="figures/screenshot-actual.png" alt="Synthetic Panadapter showing live RBN spots on the left and POTA spots on the right of a 14.020–14.080 MHz scale" width="360">
 </p>
 
+**RadCom readers:** the February 2027 article mentions a cluster selector. This app has none;
+it always connects to NC7J.
+
 The app is the `synthetic_panadapter` package in `src/`. It separates the window and controls (`app.py`), the
 NC7J client and line parser (`cluster_client.py`, `cluster_parser.py`), the POTA client
 (`pota_client.py`), local de-duplication (`filtering.py`), spot fading (`fade.py`), the
