@@ -8,7 +8,8 @@ from dataclasses import dataclass, field
 LOCAL_DEFAULT = ["W6YX", "AK6RI-1", "N6TV"]
 REGIONAL_ONLY_DEFAULT = ["K6FOD", "WA7LNW", "ND7K", "K7CO", "NG7M", "N7VVX", "N7TUG",
                          "KD7EFG", "KW7MM", "KW7MM-2"]
-LOGIN_DEFAULT = "N6YU-6"
+SIM_LOGIN = "N0CALL"      # placeholder for --sim runs; never saved
+MISSING_LOGIN = "give your callsign: --login YOURCALL"
 CONTINENTAL = "Continental (NA)"
 SELECTIONS = ("Local", "Regional", CONTINENTAL)
 
@@ -34,7 +35,7 @@ def _call_list(text: str) -> list[str]:
 class Config:
     local: list[str] = field(default_factory=lambda: list(LOCAL_DEFAULT))
     regional_only: list[str] = field(default_factory=lambda: list(REGIONAL_ONLY_DEFAULT))
-    login: str = LOGIN_DEFAULT
+    login: str = ""          # no default: a reader's copy must not log in as someone else
     sim: bool = False
     given: set[str] = field(default_factory=set)   # options set on the command line
 
@@ -51,6 +52,16 @@ class Config:
         return set(self.local if selection == "Local" else self.regional)
 
 
+def resolve_login(cfg: Config) -> Config:
+    """Call after saved settings are applied. No login and no --sim: stop with a message;
+    --sim alone gets a placeholder that is never saved."""
+    if not cfg.login:
+        if not cfg.sim:
+            raise SystemExit(f"synthetic-panadapter: {MISSING_LOGIN}")
+        cfg.login = SIM_LOGIN
+    return cfg
+
+
 def parse_args(argv: list[str] | None = None) -> Config:
     p = argparse.ArgumentParser(prog="synthetic-panadapter", description="DX Spotter bandmap")
     p.add_argument("--local", type=_call_list, metavar="CALL[,CALL...]",
@@ -58,10 +69,10 @@ def parse_args(argv: list[str] | None = None) -> Config:
     p.add_argument("--regional", type=_call_list, metavar="CALL[,CALL...]",
                    help="replace the regional-only spotter list (Regional = Local + these)")
     p.add_argument("--login", type=lambda s: _call_list(s)[0], default=None,
-                   help=f"cluster login (default {LOGIN_DEFAULT})")
+                   help="your callsign for the NC7J login (required unless --sim or saved)")
     p.add_argument("--sim", action="store_true", help="use local simulators instead of NC7J/POTA")
     a = p.parse_args(argv)
-    cfg = Config(login=a.login or LOGIN_DEFAULT, sim=a.sim)
+    cfg = Config(login=a.login or "", sim=a.sim)
     if a.login:
         cfg.given.add("login")
     if a.local:

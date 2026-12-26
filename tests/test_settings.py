@@ -4,7 +4,7 @@ import tkinter as tk
 
 from synthetic_panadapter import settings
 from synthetic_panadapter.app import MIN_SIZE, App
-from synthetic_panadapter.config import Config, parse_args
+from synthetic_panadapter.config import SIM_LOGIN, Config, parse_args
 
 GOOD = {
     "center_mhz": 7.03, "bw_khz": 20.0, "spotters": "Local", "fade_min": 5,
@@ -130,3 +130,14 @@ def test_close_still_closes_when_the_save_fails(tk_root, tmp_path):
     top.update()
     a.close()
     assert not top.winfo_exists()
+
+
+def test_sim_placeholder_login_is_not_saved_but_a_real_one_is(tk_root):
+    for cfg, expected in ((Config(login=SIM_LOGIN, sim=True), None), (Config(login="G4ABC-1"), "G4ABC-1")):
+        top = tk.Toplevel(tk_root)
+        a = App(top, cfg, connect=False)
+        top.update()
+        try:
+            assert a.values().get("login") == expected
+        finally:
+            top.destroy()

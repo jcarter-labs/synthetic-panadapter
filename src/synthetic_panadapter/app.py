@@ -17,7 +17,7 @@ from tkinter import ttk
 
 from . import settings
 from .cluster_client import ClusterClient
-from .config import SELECTIONS, Config, parse_args
+from .config import SELECTIONS, SIM_LOGIN, Config, parse_args, resolve_login
 from .fade import FADE_DEFAULT, FADE_MAX, FADE_MIN, blend, clamp_fade, held_opacity, opacity
 from .filtering import SpotStore
 from .layout import Scale, place_labels, ticks
@@ -249,12 +249,15 @@ class App:
         """Current settings, in the form settings.save writes."""
         r = self.root
         r.update_idletasks()
-        return {
+        vals = {
             "center_mhz": self.center_mhz, "bw_khz": self.bw_khz,
             "spotters": self.spotters_var.get(), "fade_min": self.fade_min,
-            "login": self.cfg.login, "local": self.cfg.local, "regional_only": self.cfg.regional_only,
+            "local": self.cfg.local, "regional_only": self.cfg.regional_only,
             "window": {"w": r.winfo_width(), "h": r.winfo_height(), "x": r.winfo_x(), "y": r.winfo_y()},
         }
+        if self.cfg.login and self.cfg.login != SIM_LOGIN:   # the --sim placeholder is not saved
+            vals["login"] = self.cfg.login
+        return vals
 
     def close(self) -> None:
         """Window close: save settings (a failed write must not block closing), then quit."""
@@ -403,6 +406,7 @@ def main(argv: list[str] | None = None) -> int:
     path = settings.settings_path()
     saved = settings.load(path)
     settings.apply_to_config(cfg, saved)
+    resolve_login(cfg)
     root = tk.Tk()
     sims = []
     cluster_addr = pota_url = None

@@ -24,7 +24,7 @@ RUN_S = 45.0
 
 
 def main() -> int:
-    cfg = Config()
+    cfg = Config(login=sys.argv[1] if len(sys.argv) > 1 else sys.exit("usage: " + Path(__file__).name + " YOURCALL"))
     root = tk.Tk()
     w = BareWindow(root, cfg)
     w.cluster.raw = True

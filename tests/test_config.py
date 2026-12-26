@@ -1,6 +1,8 @@
 import pytest
 
-from synthetic_panadapter.config import LOCAL_DEFAULT, REGIONAL_ONLY_DEFAULT, parse_args, valid_call
+from synthetic_panadapter import app, settings
+from synthetic_panadapter.config import (LOCAL_DEFAULT, REGIONAL_ONLY_DEFAULT, SIM_LOGIN, Config, parse_args,
+                                         resolve_login, valid_call)
 
 
 def test_defaults_are_idea_md_lists():
@@ -8,7 +10,7 @@ def test_defaults_are_idea_md_lists():
     assert c.local == ["W6YX", "AK6RI-1", "N6TV"] == LOCAL_DEFAULT
     assert c.regional == LOCAL_DEFAULT + REGIONAL_ONLY_DEFAULT
     assert len(c.regional) == 13
-    assert c.login == "N6YU-6"
+    assert c.login == ""
 
 
 def test_local_override_also_feeds_regional():
@@ -44,3 +46,27 @@ def test_continental_selects_all():
     from synthetic_panadapter.config import CONTINENTAL, SELECTIONS
     assert SELECTIONS == ("Local", "Regional", "Continental (NA)")
     assert parse_args([]).spotters(CONTINENTAL) is None
+
+
+def test_no_login_and_no_sim_stops_with_instruction():
+    with pytest.raises(SystemExit) as e:
+        resolve_login(parse_args([]))
+    assert "--login YOURCALL" in str(e.value)
+
+
+def test_login_from_command_line_or_saved_settings_is_kept():
+    assert resolve_login(parse_args(["--login", "g4abc"])).login == "G4ABC"
+    cfg = settings.apply_to_config(parse_args([]), {"login": "G4ABC-1"})
+    assert resolve_login(cfg).login == "G4ABC-1"
+
+
+def test_sim_without_login_gets_a_placeholder():
+    assert resolve_login(parse_args(["--sim"])).login == SIM_LOGIN
+
+
+def test_main_refuses_to_connect_without_login_or_settings_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "settings_path", lambda: tmp_path / "settings.json")
+    with pytest.raises(SystemExit) as e:
+        app.main([])
+    assert "--login YOURCALL" in str(e.value)
+    assert not (tmp_path / "settings.json").exists()
