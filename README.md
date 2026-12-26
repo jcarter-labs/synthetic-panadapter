@@ -1,5 +1,9 @@
 # DX Spotter
 
+Companion to the article "A synthetic panadapter built with agentic AI" (RadCom, February
+2027, pp 24–27); its write-up is in [radcom-ai](https://github.com/jcarter-labs/radcom-ai).
+Once installed (below), `synthetic-panadapter --sim` runs the app with no login and no network.
+
 DX Spotter (Synthetic Panadapter) is a Python desktop app for Windows 11 that shows live
 CW activity from the NC7J cluster and Parks on the Air (POTA) on one band map. It needs
 Python 3.13 from python.org (which includes Tkinter). In PowerShell, install it once with
@@ -23,7 +27,7 @@ pipx install -e . --python 3.13
 Then start it from anywhere:
 
 ```
-synthetic-panadapter --login YOUR-APP-CALLSIGN
+synthetic-panadapter --login YOURCALL
 ```
 
 The install is editable: code changes take effect without reinstalling. `python -m
@@ -37,17 +41,27 @@ to the defaults; a damaged or partly invalid file falls back to the defaults for
 fields. A window saved on a monitor that is no longer connected opens at the same size in
 the default position.
 
-Replace YOUR-APP-CALLSIGN with your NC7J login, including an SSID. The app sets its own
+Replace YOURCALL with your NC7J login, including an SSID. The app sets its own
 filter on NC7J every time it connects, so use an SSID that no other program uses. Add
 `--local CALL,...` or `--regional CALL,...` to replace the receiver lists, or `--sim` to run
 the real window on the built-in simulators with no network.
+
+Outside the western US, name your own receivers:
+
+```
+synthetic-panadapter --login YOURCALL --local CALL1,CALL2 --regional CALL3,CALL4
+```
+
+The app requests the receivers you list by name, plus all North American ones. Receivers
+outside North America have not been tested live.
 
 <p align="center">
   <img src="figures/screenshot-actual.png" alt="Synthetic Panadapter showing live RBN spots on the left and POTA spots on the right of a 14.020–14.080 MHz scale" width="360">
 </p>
 
 **RadCom readers:** the February 2027 article mentions a cluster selector. This app has none;
-it always connects to NC7J.
+it always connects to NC7J. The window is newer than printed Figure 2, and duplicate
+spots are removed by the app, not the cluster.
 
 The app is the `synthetic_panadapter` package in `src/`. It separates the window and controls (`app.py`), the
 NC7J client and line parser (`cluster_client.py`, `cluster_parser.py`), the POTA client
@@ -112,7 +126,7 @@ py -3.13 -m venv .venv
 ```
 
 `scripts/` holds developer and live-check scripts that are not installed with the app;
-`tests/` holds the test suite; `docs/` holds reports.
+`tests/` holds the test suite.
 
 ## License
 
