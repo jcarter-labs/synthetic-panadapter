@@ -10,9 +10,13 @@ py -3.13 -m pip install --user pipx
 py -3.13 -m pipx ensurepath
 ```
 
-Open a new terminal, then install the app from the repository folder:
+Open a new terminal, then download the code and install the app from its folder. Without
+Git, use the green Code button on the GitHub page, choose Download ZIP, unzip it, and `cd`
+into the unzipped folder instead of running the first two lines:
 
 ```
+git clone https://github.com/jcarter-labs/synthetic-panadapter
+cd synthetic-panadapter
 pipx install -e . --python 3.13
 ```
 
@@ -98,7 +102,11 @@ them against the plain callsigns above.
 
 ## Development
 
+From the repository folder, create the environment, install the app with its test tools, and
+run the tests:
+
 ```
+py -3.13 -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev]"
 .venv\Scripts\python.exe -m pytest
 ```
