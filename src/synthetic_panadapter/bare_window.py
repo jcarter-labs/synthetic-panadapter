@@ -11,7 +11,7 @@ import sys
 import tkinter as tk
 
 from .cluster_client import ClusterClient
-from .config import Config, parse_args
+from .config import Config, parse_args, resolve_login
 from .pota_client import PotaPoller
 
 STATUS_COLORS = {"live": "#1e9e4a", "down": "#d03030", "trying": "#e0a020"}
@@ -75,7 +75,7 @@ class BareWindow:
 
 
 def main(argv: list[str] | None = None) -> int:
-    cfg = parse_args(argv)
+    cfg = resolve_login(parse_args(argv))
     root = tk.Tk()
     sims = []
     cluster_addr = pota_url = None

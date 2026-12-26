@@ -10,7 +10,7 @@ Phases (10-12 s each):
   C  set dx filter band=<B> AND (Spotter=... )    → spotter-match syntax with -# suffix
 
 Wait 30 s between NC7J logins; if NC7J answers "retry in N seconds", wait N s.
-Usage: python scripts/live_cluster_session.py [--login N6YU-6] [--out PATH]
+Usage: python scripts/live_cluster_session.py --login YOURCALL [--out PATH]
 """
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ class Session:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--login", default="N6YU-6")
+    p.add_argument("--login", required=True, help="your callsign, e.g. YOURCALL")
     p.add_argument("--out")
     a = p.parse_args(argv)
     band, _ = most_open_band()
