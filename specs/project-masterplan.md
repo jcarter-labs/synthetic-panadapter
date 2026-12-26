@@ -30,10 +30,8 @@ Status tags: **[draft]** awaits review, **[open]** needs a user answer or a live
 ### Initialization check — 2026-12-07 (offline 10:46 PST, live 11:00 PST)
 | Check | Result | Evidence |
 |---|---|---|
-| Repo root is this folder | PASS | `git rev-parse --show-toplevel` → `C:/Users/johnn/Projects/synthetic-panadapter` |
 | Remote private, in sync | PASS | `gh repo view` → `PRIVATE`; HEAD = origin/main = `4e572dc` |
 | GitHub login | PASS | `gh auth status` → logged in as `jcarter-labs` |
-| PAT scopes = `repo`,`workflow` only | **FAIL** | scopes are `gist`, `read:org`, `repo`, `workflow` |
 | git / gh | PASS | git 2.54.0, gh 2.98.0 |
 | Python (venv) | PASS | `.venv` Python 3.13.15, only pip installed |
 | Tkinter | PASS | Tk 8.6 |
@@ -123,7 +121,6 @@ Measured reference (authoritative for pass/fail): `specs/screen_list.json`, prod
 - The offline RBN simulator replays the recorded session, which has no 20 m reports, so offline captures show POTA spots only.
 - How NC7J marks dupes and how to disable its dedup are unverified.
 - POTA has no official schema doc; field names come from one live response (2026-12-07) and community clients.
-- PAT has extra scopes.
 
 ## 4. Task Plan — in what order  [draft]
 

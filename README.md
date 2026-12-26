@@ -1,10 +1,10 @@
-# DX Spotter
+# Synthetic Panadapter
 
 Companion to the article "A synthetic panadapter built with agentic AI" (RadCom, February
 2027, pp 24–27); its write-up is in [radcom-ai](https://github.com/jcarter-labs/radcom-ai).
 Once installed (below), `synthetic-panadapter --sim` runs the app with no login and no network.
 
-DX Spotter (Synthetic Panadapter) is a Python desktop app for Windows 11 that shows live
+Synthetic Panadapter is a Python desktop app for Windows 11 that shows live
 CW activity from the NC7J cluster and Parks on the Air (POTA) on one band map. It needs
 Python 3.13 from python.org (which includes Tkinter). In PowerShell, install it once with
 [pipx](https://pipx.pypa.io), which puts the command on your PATH so it runs from any folder:
