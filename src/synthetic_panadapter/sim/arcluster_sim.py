@@ -55,9 +55,11 @@ def restamp(line: str, now: datetime | None = None) -> str:
 
 class ArClusterSim:
     def __init__(self, lines: list[str] | None = None, port: int = 0, rate: float = 50.0,
-                 drop_after: int | None = None, delay_first: int | None = None, loop: bool = False):
+                 drop_after: int | None = None, delay_first: int | None = None, loop: bool = False,
+                 banner: str = BANNER):
         self.lines = lines if lines is not None else demo_dx_lines() + recorded_dx_lines()
         self.rate, self.drop_after, self.delay_first, self.loop = rate, drop_after, delay_first, loop
+        self.banner = banner
         self.commands: list[list[str]] = []   # per connection
         self.logins: list[str] = []
         self.connections = 0
@@ -89,7 +91,7 @@ class ArClusterSim:
         self.commands.append(cmds)
         conn.settimeout(5)
         try:
-            conn.sendall(BANNER.encode())
+            conn.sendall(self.banner.encode())
             login = self._readline(conn)
             self.logins.append(login)
             if self.delay_first is not None and n == 1:

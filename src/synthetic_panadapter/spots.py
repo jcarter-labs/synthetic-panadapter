@@ -9,7 +9,7 @@ from datetime import datetime
 class Spot:
     call: str            # spotted station, upper case
     khz: float           # frequency in kHz
-    spotter: str         # reporting station as sent (RBN skimmers end in "-#")
+    spotter: str         # reporting station as sent (RBN spotters end in "-#")
     time: datetime       # spot time, timezone-aware UTC
     source: str          # "rbn" or "pota"
     mode: str = ""

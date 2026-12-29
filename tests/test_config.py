@@ -64,9 +64,19 @@ def test_sim_without_login_gets_a_placeholder():
     assert resolve_login(parse_args(["--sim"])).login == SIM_LOGIN
 
 
-def test_main_refuses_to_connect_without_login_or_settings_file(tmp_path, monkeypatch):
+def test_main_without_a_login_opens_the_window_without_connecting(tmp_path, monkeypatch):
+    class Stop(Exception):
+        pass
+
+    seen = []
+
+    def fake_app(root, cfg, *a, **kw):
+        seen.append(cfg.login)
+        raise Stop
+
     monkeypatch.setattr(settings, "settings_path", lambda: tmp_path / "settings.json")
-    with pytest.raises(SystemExit) as e:
+    monkeypatch.setattr(app.tk, "Tk", lambda: None)
+    monkeypatch.setattr(app, "App", fake_app)
+    with pytest.raises(Stop):
         app.main([])
-    assert "--login YOURCALL" in str(e.value)
-    assert not (tmp_path / "settings.json").exists()
+    assert seen == [""] and not (tmp_path / "settings.json").exists()

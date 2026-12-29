@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import tkinter as tk
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from synthetic_panadapter.app import App  # noqa: E402
-from synthetic_panadapter.config import Config  # noqa: E402
+from synthetic_panadapter.config import SIM_LOGIN, Config  # noqa: E402
 from scripts.measure_layout import capture_window, compare, expected_at_size, measure  # noqa: E402
 
 OUT = ROOT / "tests" / "fixtures" / "captures"
@@ -54,16 +55,18 @@ def main(argv=None) -> int:
         from synthetic_panadapter.sim.pota_sim import PotaSim
         cl, po = ArClusterSim(rate=20, loop=True).start(), PotaSim(restamp=True).start()
         sims = [cl, po]
-        app = App(root, Config(), ("127.0.0.1", cl.port), po.url)
+        app = App(root, Config(login=SIM_LOGIN, sim=True), ("127.0.0.1", cl.port), po.url)
+    title = f"DX Spotter capture {os.getpid()}"     # a running app has the plain title
+    root.title(title)
     app.start()
     t0 = time.monotonic()
     try:
         pump(root, seconds)
         shots = {}
-        shots["open"] = capture_window("DX Spotter")
+        shots["open"] = capture_window(title)
         root.geometry(a.resized)
         pump(root, 1.5)
-        shots["resized"] = capture_window("DX Spotter")
+        shots["resized"] = capture_window(title)
     finally:
         app.stop()
         pump(root, 0.5)
