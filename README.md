@@ -32,6 +32,17 @@ synthetic-panadapter --login YOURCALL
 The install is editable: code changes take effect without reinstalling. `python -m
 synthetic_panadapter` also works inside the development environment below.
 
+For a desktop icon, start the app once with `--login` and close it, so that your login is
+saved. Then run this from the `synthetic-panadapter` folder:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\create_shortcut.ps1
+```
+
+Double-click **Synthetic Panadapter** on the desktop to start the app without a console
+window. If you move the folder, repeat the `pipx install` command with `--force` added, then
+run the script again.
+
 When you close the window the app saves the center frequency, bandwidth, DX spotters
 choice, fade time, login, receiver lists and window size and position to
 `%APPDATA%\synthetic-panadapter\settings.json`, and opens with them next time.
