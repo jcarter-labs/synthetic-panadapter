@@ -37,6 +37,7 @@ class Config:
     regional_only: list[str] = field(default_factory=lambda: list(REGIONAL_ONLY_DEFAULT))
     login: str = ""          # no default: a reader's copy must not log in as someone else
     sim: bool = False
+    spot_filt: bool = False  # --spot-filt: replace both lists at startup
     given: set[str] = field(default_factory=set)   # options set on the command line
 
     @property
@@ -71,8 +72,12 @@ def parse_args(argv: list[str] | None = None) -> Config:
     p.add_argument("--login", type=lambda s: _call_list(s)[0], default=None,
                    help="your callsign for the NC7J login (required unless --sim or saved)")
     p.add_argument("--sim", action="store_true", help="use local simulators instead of NC7J/POTA")
+    p.add_argument("--spot-filt", action="store_true",
+                   help="replace both spotter lists with the ones spot_filt chooses for your grid square")
     a = p.parse_args(argv)
-    cfg = Config(login=a.login or "", sim=a.sim)
+    if a.spot_filt and (a.local or a.regional):
+        p.error("--spot-filt replaces both lists; leave out --local and --regional")
+    cfg = Config(login=a.login or "", sim=a.sim, spot_filt=a.spot_filt)
     if a.login:
         cfg.given.add("login")
     if a.local:

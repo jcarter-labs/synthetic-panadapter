@@ -46,9 +46,9 @@ run the script again.
 When you close the window the app saves the center frequency, bandwidth, DX spotters
 choice, fade time, login, receiver lists and window size and position to
 `%APPDATA%\synthetic-panadapter\settings.json`, and opens with them next time.
-`--login`, `--local` and `--regional` override the saved values. Delete the file to return
-to the defaults; a damaged or partly invalid file falls back to the defaults for the bad
-fields. A window saved on a monitor that is no longer connected opens at the same size in
+`--login`, `--local`, `--regional` and `--spot-filt` override the saved values. Delete the
+file to return to the defaults; a damaged or partly invalid file falls back to the defaults
+for the bad fields. A window saved on a monitor that is no longer connected opens at the same size in
 the default position.
 
 Replace YOURCALL with your NC7J login, including an SSID. The app sets its own
@@ -61,6 +61,17 @@ Outside the western US, name your own receivers:
 ```
 synthetic-panadapter --login YOURCALL --local CALL1,CALL2 --regional CALL3,CALL4
 ```
+
+Or let [spot_filt](https://github.com/jcarter-labs/spot_filt) choose them. Install it, add
+its folder to your PATH, and run `spot_filt --update` and `spot_filt --setup` once. Then:
+
+```
+synthetic-panadapter --spot-filt
+```
+
+This replaces both lists with active receivers near your grid square: Local within 100 km,
+Regional within 1,000 km. They are saved when you close the window, so use the option again
+only when you want fresh lists. If spot_filt fails, the app says why and keeps the lists it had.
 
 The app requests the receivers you list by name, plus all North American ones. Receivers
 outside North America have not been tested live.
@@ -76,9 +87,9 @@ spots are removed by the app, not the cluster.
 The app is the `synthetic_panadapter` package in `src/`. It separates the window and controls (`app.py`), the
 NC7J client and line parser (`cluster_client.py`, `cluster_parser.py`), the POTA client
 (`pota_client.py`), local de-duplication (`filtering.py`), spot fading (`fade.py`), the
-frequency scale and label placement (`layout.py`) and the command-line options
-(`config.py`). Tkinter provides the window and draws the band map on a canvas; the cluster
-uses a standard-library socket and POTA uses `urllib`. The only dependency is `tzdata`,
+frequency scale and label placement (`layout.py`), the command-line options (`config.py`)
+and receiver lists from spot_filt (`spot_filt.py`). Tkinter provides the window and draws the
+band map on a canvas; the cluster uses a standard-library socket and POTA uses `urllib`. The only dependency is `tzdata`,
 which Windows needs for time zones. The offline simulators and their recorded data are in
 `src/synthetic_panadapter/sim/`.
 

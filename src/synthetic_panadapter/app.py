@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import ttk
 
-from . import settings
+from . import settings, spot_filt
 from .cluster_client import ClusterClient
 from .config import SELECTIONS, SIM_LOGIN, Config, parse_args, resolve_login
 from .fade import FADE_DEFAULT, FADE_MAX, FADE_MIN, blend, clamp_fade, held_opacity, opacity
@@ -423,6 +423,9 @@ def main(argv: list[str] | None = None) -> int:
     saved = settings.load(path)
     settings.apply_to_config(cfg, saved)
     resolve_login(cfg)
+    if cfg.spot_filt:
+        for note in spot_filt.update_config(cfg):
+            print(note, file=sys.stderr)
     set_taskbar_identity()
     root = tk.Tk()
     sims = []
