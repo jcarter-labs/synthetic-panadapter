@@ -25,6 +25,8 @@ from .pota_client import PotaPoller
 from .settings import BW_KHZ_RANGE, CENTER_MHZ_RANGE
 from .spots import Spot
 
+ICON = Path(__file__).resolve().parent / "app.ico"   # drawn by scripts/make_icon.py
+
 # Palette sampled from figures/screenshot.png
 BG = "#f3f6fa"
 CANVAS_BG = "#ffffff"
@@ -95,6 +97,16 @@ def screen_area(root: tk.Tk) -> tuple[int, int, int, int]:
     return (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
 
 
+def set_taskbar_identity() -> None:
+    """Give the app its own taskbar button and icon instead of sharing Python's."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("jcarter-labs.synthetic-panadapter")
+        except (AttributeError, OSError):
+            pass
+
+
 @dataclass
 class Drawn:
     call: str
@@ -135,6 +147,10 @@ class App:
         (specs/screen_list.json). Columns use relative widths, so the window resizes."""
         r = self.root
         r.title("DX Spotter")
+        try:
+            r.iconbitmap(str(ICON))
+        except tk.TclError:
+            pass    # missing file, or a platform without .ico support: keep Tk's icon
         r.configure(bg=BG)
         r.geometry(f"{OPEN_SIZE[0]}x{OPEN_SIZE[1]}")
         if "window" in self.saved:
@@ -407,6 +423,7 @@ def main(argv: list[str] | None = None) -> int:
     saved = settings.load(path)
     settings.apply_to_config(cfg, saved)
     resolve_login(cfg)
+    set_taskbar_identity()
     root = tk.Tk()
     sims = []
     cluster_addr = pota_url = None
