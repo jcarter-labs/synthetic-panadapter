@@ -176,7 +176,8 @@ def measure(im: Image.Image) -> dict:
 
     # Readout: teal pixels between the heading and the first field.
     f0 = rects[0][1] if rects else cy0
-    tp = [(x, y) for y in range(f0 - 80, f0 - 20) for x in range(W) if _near(px[x, y], TEAL, 40)]
+    # Left of "MHz" only: smoothed button text further right can match TEAL by chance.
+    tp = [(x, y) for y in range(f0 - 80, f0 - 20) for x in range(min(W, 168)) if _near(px[x, y], TEAL, 40)]
     if tp:
         m["readout"] = [min(p[0] for p in tp), min(p[1] for p in tp), max(p[0] for p in tp), max(p[1] for p in tp)]
     return m

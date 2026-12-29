@@ -15,40 +15,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import ttk
 
-from . import settings
+from . import settings, single_instance
+from .callsign_window import CallsignWindow
 from .cluster_client import ClusterClient
-from .config import SELECTIONS, SIM_LOGIN, Config, parse_args, resolve_login
+from .clusters import CLUSTERS
+from .config import SELECTIONS, SIM_LOGIN, Config, parse_args
 from .fade import FADE_DEFAULT, FADE_MAX, FADE_MIN, blend, clamp_fade, held_opacity, opacity
 from .filtering import SpotStore
 from .layout import Scale, place_labels, ticks
 from .pota_client import PotaPoller
 from .settings import BW_KHZ_RANGE, CENTER_MHZ_RANGE
+from .spotter_search import freshness
+from .spotters_window import SpottersWindow, style_spotters
+from .theme import (
+    BG, CANVAS_BG, CANVAS_BORDER, FIELD_BORDER, AXIS, AXIS_DOT, MUTED, INK, TEAL, RBN_TEXT,
+    POTA_TEXT, TICK_TEXT, STATUS, FONT_HEADING, FONT_READOUT, FONT_UNIT, FONT_LABEL, FONT_FIELD,
+    FONT_SOURCE, FONT_TICK,
+)
 from .spots import Spot
 
 ICON = Path(__file__).resolve().parent / "app.ico"   # drawn by scripts/make_icon.py
-
-# Palette sampled from figures/screenshot.png
-BG = "#f3f6fa"
-CANVAS_BG = "#ffffff"
-CANVAS_BORDER = "#e0e6ed"
-FIELD_BORDER = "#c8d2df"
-AXIS = "#b4becc"
-AXIS_DOT = "#8595aa"
-MUTED = "#5b6779"         # heading, field labels, MHz, kHz, tick labels
-INK = "#141b26"           # field text, RBN source label
-TEAL = "#0a766e"          # readout, POTA source label
-RBN_TEXT = "#3b4048"
-POTA_TEXT = "#1f8a78"
-TICK_TEXT = MUTED
-STATUS = {"live": "#1e9e4a", "down": "#d03030", "trying": "#e0a020"}
-
-FONT_HEADING = ("Segoe UI", 13, "bold")
-FONT_READOUT = ("Segoe UI Light", 42)
-FONT_UNIT = ("Segoe UI", 10)
-FONT_LABEL = ("Segoe UI", 11)
-FONT_FIELD = ("Segoe UI", 11)
-FONT_SOURCE = ("Segoe UI", 10, "bold")
-FONT_TICK = ("Segoe UI", 8)
 
 DEFAULTS = {"center_mhz": 14.050, "bw_khz": 50.0, "spotters": "Regional", "fade_min": FADE_DEFAULT}
 MIN_SIZE = (300, 600)
@@ -59,6 +45,8 @@ G = {
     "heading": dict(x=9, y=6),
     "readout": dict(x=9, y=28),
     "mhz": dict(x=168, y=68),
+    "callsign": dict(relx=1.0, x=-10, y=30, anchor="ne"),
+    "spotters": dict(relx=1.0, x=-10, y=62, anchor="ne"),
     "label_l1": dict(x=9, y=102),
     "label_r1": dict(relx=0.5, x=4, y=102),
     "field_l1": dict(x=10, y=125, relwidth=0.5, width=-15.5, height=30),
@@ -107,6 +95,16 @@ def set_taskbar_identity() -> None:
             pass
 
 
+def dot_image(root: tk.Misc, color: str, size: int = 9) -> tk.PhotoImage:
+    """A filled circle with a transparent background, for buttons and table rows."""
+    im, c = tk.PhotoImage(master=root, width=size, height=size), (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            if (x - c) ** 2 + (y - c) ** 2 <= (size / 2) ** 2:
+                im.put(color, (x, y))
+    return im
+
+
 @dataclass
 class Drawn:
     call: str
@@ -124,6 +122,12 @@ class App:
         self.root, self.cfg = root, cfg
         self.saved = settings.clean(saved or {})
         self.settings_file = settings_file      # None: nothing is saved on close
+        self.spotter_data = (settings_file or settings.settings_path()).parent / "rbn"
+        self.spotters_window: SpottersWindow | None = None
+        self.callsign_window: CallsignWindow | None = None
+        self.fixed_cluster = cluster_addr is not None    # simulator: never switch to a live cluster
+        self.rbn_status = "trying"
+        self.rbn_reason = ""         # why the cluster connection was lost, until it is back
         self.q: queue.Queue = queue.Queue()
         self.store = SpotStore()
         self.pota_spots: list[Spot] = []
@@ -137,8 +141,9 @@ class App:
         self._build()
         self.cluster = self.pota = None
         if connect:
-            kw = {"host": cluster_addr[0], "port": cluster_addr[1]} if cluster_addr else {}
-            self.cluster = ClusterClient(self.q, cfg.login, cfg.regional, **kw)
+            self.cluster_addr = cluster_addr
+            host, port = self._address()
+            self.cluster = ClusterClient(self.q, cfg.login, cfg.regional, host=host, port=port)
             self.pota = PotaPoller(self.q, **({"url": pota_url} if pota_url else {}), period=pota_period)
 
     # --- widgets -------------------------------------------------------------------
@@ -167,6 +172,13 @@ class App:
                          arrowcolor=MUTED, padding=(4, 2), font=FONT_FIELD)
             st.map(w, bordercolor=[("focus", TEAL)], lightcolor=[("focus", "#ffffff")], darkcolor=[("focus", "#ffffff")],
                    fieldbackground=[("readonly", "#ffffff")], foreground=[("readonly", INK)])
+        st.configure("TRadiobutton", background=BG, foreground=INK)
+        st.map("TRadiobutton", background=[("active", BG)], foreground=[("disabled", AXIS_DOT)])
+        st.configure("TButton", background="#ffffff", foreground=INK, bordercolor=FIELD_BORDER,
+                     lightcolor="#ffffff", darkcolor="#ffffff")
+        st.map("TButton", background=[("disabled", BG), ("active", CANVAS_BORDER)],
+               foreground=[("disabled", AXIS_DOT)])
+        style_spotters(st)
 
         def lab(text, **place):
             w = ttk.Label(r, text=text)
@@ -178,6 +190,14 @@ class App:
         self.readout.place(**G["readout"])
         self.mhz_label = ttk.Label(r, text="MHz", foreground=MUTED, font=FONT_UNIT)
         self.mhz_label.place(**G["mhz"])
+
+        self.callsign_button = ttk.Button(r, command=self.open_callsign)
+        self.callsign_button.place(**G["callsign"])
+        self._set_callsign_text()
+        self.due_dot = dot_image(r, STATUS["trying"])
+        self.spotters_button = ttk.Button(r, text="Spotters…", command=self.open_spotters)
+        self.spotters_button.place(**G["spotters"])
+        self.mark_due()
 
         lab("Center (MHz)", **G["label_l1"])
         lab("Bandwidth (kHz)", **G["label_r1"])
@@ -269,11 +289,70 @@ class App:
             "center_mhz": self.center_mhz, "bw_khz": self.bw_khz,
             "spotters": self.spotters_var.get(), "fade_min": self.fade_min,
             "local": self.cfg.local, "regional_only": self.cfg.regional_only,
+            "bands": self.cfg.bands, "cluster": self.cfg.cluster, "locations": self.cfg.locations,
             "window": {"w": r.winfo_width(), "h": r.winfo_height(), "x": r.winfo_x(), "y": r.winfo_y()},
         }
+        vals |= {k: getattr(self.cfg, k) for k in ("added", "removed") if getattr(self.cfg, k)}
+        if self.cfg.grid:
+            vals["grid"] = self.cfg.grid
         if self.cfg.login and self.cfg.login != SIM_LOGIN:   # the --sim placeholder is not saved
             vals["login"] = self.cfg.login
         return vals
+
+    def open_spotters(self) -> None:
+        if self.spotters_window is None:
+            self.spotters_window = SpottersWindow(self)
+        self.spotters_window.show()
+
+    def mark_due(self) -> None:
+        """An amber dot on the Spotters button while the spotter data needs an update."""
+        due = freshness(self.spotter_data).due
+        self.spotters_button.configure(image=self.due_dot if due else "", compound="left" if due else "none",
+                                        width=-8 if due else -11)      # -11 is the theme's own minimum
+
+    def change_spotters(self, **values) -> bool:
+        """Use new spotter lists, search fields or locations (Config field names) now and
+        save them. False if they could not be saved."""
+        before = self.cfg.regional
+        for name, v in values.items():
+            setattr(self.cfg, name, v)
+        if self.cluster and self.cfg.regional != before:
+            self.cluster.set_spotters(self.cfg.regional)
+        self.redraw()
+        return self._save()
+
+    def _address(self) -> tuple[str, int]:
+        c = CLUSTERS[self.cfg.cluster]
+        return self.cluster_addr or (c.host, c.port)
+
+    def _set_callsign_text(self) -> None:
+        self.callsign_button.configure(text=self.cfg.login or "Set callsign")
+
+    def open_callsign(self) -> None:
+        if self.callsign_window is None or not self.callsign_window.winfo_exists():
+            self.callsign_window = CallsignWindow(self)
+        self.callsign_window.lift()
+
+    def set_station(self, login: str | None = None, cluster: str | None = None) -> bool:
+        """Use a new callsign or cluster now and save it. False if it could not be saved."""
+        before = (self.cfg.login, self.cfg.cluster)
+        self.cfg.login, self.cfg.cluster = login or self.cfg.login, cluster or self.cfg.cluster
+        self._set_callsign_text()
+        if self.cluster and self.cfg.login and (self.cfg.login, self.cfg.cluster) != before:
+            self._set_rbn_status("trying", "")  # until the connection reports for itself
+            self.cluster.set_station(self.cfg.login, *self._address())
+            if self.cluster.ident is None:      # first start: it waited for a callsign
+                self.cluster.start()
+        return self._save()
+
+    def _save(self) -> bool:
+        if self.settings_file is None:
+            return True
+        try:
+            settings.save(self.settings_file, self.values())
+        except OSError:
+            return False
+        return True
 
     def close(self) -> None:
         """Window close: save settings (a failed write must not block closing), then quit."""
@@ -296,23 +375,43 @@ class App:
     # --- data ------------------------------------------------------------------------
     def start(self) -> None:
         if self.cluster:
-            self.cluster.start()
             self.pota.start()
+            if self.cfg.login:
+                self.cluster.start()
+            else:
+                self._set_rbn_status("down")
+                self.root.after(300, self.open_callsign)
         self.root.after(100, self._drain_loop)
         self.root.after(1000, self._tick_loop)
+        self.root.after(3_600_000, self._due_loop)
 
     def stop(self) -> None:
         if self.cluster:
             self.cluster.stop()
             self.pota.stop()
 
+    def _set_rbn_status(self, status: str, reason: str | None = None) -> None:
+        """The reason stays through later attempts, so there is time to read it."""
+        self.rbn_status = status
+        if status == "live" or reason is not None:
+            self.rbn_reason = reason or ""
+        self.set_status("rbn", status)
+        if self.spotters_window:
+            self.spotters_window.show_connection()
+
     def drain(self) -> bool:
         changed = False
         try:
             while True:
                 src, status, payload = self.q.get_nowait()
-                if status in STATUS:
-                    self.set_status(src, status)
+                if src == "spotters":
+                    if self.spotters_window:
+                        self.spotters_window.handle(status, payload)
+                elif status in STATUS:
+                    if src == "rbn":
+                        self._set_rbn_status(status, payload if status == "down" else None)
+                    else:
+                        self.set_status(src, status)
                     if src == "pota" and status == "live" and payload is not None:
                         self.pota_spots = payload
                         self.pota_listed = True
@@ -320,6 +419,9 @@ class App:
                     elif src == "pota" and status == "down":
                         self.pota_listed = False      # last list is stale: normal expiry again
                         changed = True
+                elif status == "switched":      # held spots came through the old login or cluster
+                    self.store = SpotStore()
+                    changed = True
                 elif status == "spot":
                     self.store.add(payload)
                     changed = True
@@ -332,8 +434,14 @@ class App:
             self.redraw()
         self.root.after(100, self._drain_loop)
 
+    def _due_loop(self) -> None:        # the app may stay open for days
+        self.mark_due()
+        self.root.after(3_600_000, self._due_loop)
+
     def _tick_loop(self) -> None:
         self.redraw()
+        if self.spotters_window:
+            self.spotters_window.show_activity()
         self.root.after(1000, self._tick_loop)
 
     # --- drawing ---------------------------------------------------------------------
@@ -422,8 +530,17 @@ def main(argv: list[str] | None = None) -> int:
     path = settings.settings_path()
     saved = settings.load(path)
     settings.apply_to_config(cfg, saved)
-    resolve_login(cfg)
+    if cfg.sim and not cfg.login:
+        cfg.login = SIM_LOGIN
     set_taskbar_identity()
+    if not cfg.sim:             # the simulator logs in nowhere, so it may run beside the app
+        first = single_instance.may_start()
+        if first == "stuck":
+            from tkinter import messagebox
+            messagebox.showwarning("DX Spotter", "DX Spotter is already running but shows no window. End "
+                                   "“pythonw” in Task Manager, or restart the computer, then start it again.")
+        if first != "start":
+            return 0
     root = tk.Tk()
     sims = []
     cluster_addr = pota_url = None
@@ -434,6 +551,8 @@ def main(argv: list[str] | None = None) -> int:
         sims = [a, p]
         cluster_addr, pota_url = ("127.0.0.1", a.port), p.url
     app = App(root, cfg, cluster_addr, pota_url, saved=saved, settings_file=path)
+    if not cfg.sim:
+        single_instance.mark(root)
     app.start()
     try:
         root.mainloop()

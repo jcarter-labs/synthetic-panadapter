@@ -1,8 +1,8 @@
-"""Saved settings: control values, spotter lists, login and window geometry.
+"""Saved settings: control values, spotter lists, login, cluster, spotter search, locations and window geometry.
 
 Stored as JSON at %APPDATA%\\synthetic-panadapter\\settings.json (~/.config elsewhere), written
-when the window closes. Every field is checked on load; a missing, unreadable or invalid
-field falls back to its default, so a damaged file never stops the app. Delete the file to
+when the window closes and when the callsign, cluster or spotters change. Every field is checked on load; a missing,
+unreadable or invalid field falls back to its default, so a damaged file never stops the app. Delete the file to
 return to the defaults.
 """
 from __future__ import annotations
@@ -11,13 +11,17 @@ import json
 import os
 from pathlib import Path
 
+from .clusters import CLUSTERS
 from .config import SELECTIONS, Config, valid_call
 from .fade import FADE_MAX, FADE_MIN
+from .spotter_search import check_bands, check_grid
 
 APP_DIR = "synthetic-panadapter"
 CENTER_MHZ_RANGE = (1.8, 54.0)
 BW_KHZ_RANGE = (5.0, 500.0)
 FADE_RANGE = (FADE_MIN, FADE_MAX)
+MAX_LOCATIONS = 4
+MAX_NAME = 10
 CLI_KEYS = ("login", "local", "regional_only")   # saved, but a command-line option wins
 
 
@@ -39,6 +43,29 @@ def _calls(v) -> list[str] | None:
     return list(dict.fromkeys(c.upper() for c in v))
 
 
+def _grid(v) -> str | None:
+    try:
+        return check_grid(v) if isinstance(v, str) else None
+    except ValueError:
+        return None
+
+
+def _bands(v) -> list[int] | None:
+    if not isinstance(v, list):
+        return None
+    try:
+        return check_bands(",".join(map(str, v)))
+    except ValueError:
+        return None
+
+
+def _locations(v) -> dict | None:
+    if not isinstance(v, dict):
+        return None
+    out = {n: _grid(g) for n, g in v.items() if n.strip() and len(n) <= MAX_NAME and n.isprintable()}
+    return dict([(n, g) for n, g in out.items() if g][:MAX_LOCATIONS])
+
+
 def _geometry(v) -> dict | None:
     if not isinstance(v, dict):
         return None
@@ -58,8 +85,14 @@ def clean(raw) -> dict:
         "fade_min": lambda v: _num(v, *FADE_RANGE, kind=int) if isinstance(v, int) else None,
         "spotters": lambda v: v if v in SELECTIONS else None,
         "login": lambda v: v.upper() if isinstance(v, str) and valid_call(v) else None,
+        "cluster": lambda v: v if isinstance(v, str) and v in CLUSTERS else None,
         "local": _calls,
         "regional_only": _calls,
+        "grid": _grid,
+        "bands": _bands,
+        "added": _calls,
+        "removed": _calls,
+        "locations": _locations,
         "window": _geometry,
     }
     out = {}
@@ -72,8 +105,8 @@ def clean(raw) -> dict:
 
 
 def apply_to_config(cfg: Config, saved: dict) -> Config:
-    """Saved login and spotter lists, except where the command line gave them."""
-    for key in CLI_KEYS:
+    """Saved login, cluster, spotter lists and search, except where the command line gave them."""
+    for key in (*CLI_KEYS, "cluster", "grid", "bands", "added", "removed", "locations"):
         if key in saved and key not in cfg.given:
             setattr(cfg, key, saved[key])
     return cfg

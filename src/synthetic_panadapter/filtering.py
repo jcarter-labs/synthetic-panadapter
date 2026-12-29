@@ -44,6 +44,15 @@ class SpotStore:
     def __len__(self) -> int:
         return len(self._reports)
 
+    def activity(self, now: datetime) -> dict[str, tuple[int, datetime]]:
+        """Spotter base call -> (reports held, newest report time), within the keep period."""
+        out: dict[str, tuple[int, datetime]] = {}
+        for r in self._reports:
+            if r.time >= now - self.keep:
+                n, last = out.get(r.spotter_base, (0, r.time))
+                out[r.spotter_base] = (n + 1, max(last, r.time))
+        return out
+
     def view(self, selected: set[str] | None, now: datetime | None = None,
              khz_range: tuple[float, float] | None = None) -> list[MergedSpot]:
         """Merged spots for the selected spotter set (base calls, e.g. 'W6YX', 'AK6RI-1');
