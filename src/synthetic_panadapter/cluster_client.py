@@ -12,7 +12,7 @@ import threading
 import time
 from typing import Callable
 
-from .cluster_parser import connect_commands, is_prompt, parse_line
+from .cluster_parser import connect_commands, is_prompt, parse_line, spotter_filter_command
 
 HOST, PORT = "dxc.ng7m.com", 7373
 _DELAY = re.compile(r"retry in (\d+) seconds", re.I)
@@ -34,6 +34,13 @@ class ClusterClient(threading.Thread):
         self.connects = 0
         self.raw = False          # True: also put ("rbn", "text", line) for non-spot lines
         self._live = False
+        self._resend = threading.Event()     # the spotter list changed while connected
+
+    def set_spotters(self, spotters: list[str]) -> None:
+        """Use a new spotter list. Safe from any thread: the connection's own thread sends the
+        new filter within about 0.5 s, without logging in again, or at the next login."""
+        self.spotters = list(spotters)
+        self._resend.set()
 
     def stop(self) -> None:
         """Log off cleanly (BYE) if logged in, then close the socket."""
@@ -51,6 +58,10 @@ class ClusterClient(threading.Thread):
     def _lines(self, sock: socket.socket):
         buf = b""
         while not self._stop.is_set():
+            # Checked here, not per line, so a quiet cluster does not delay a new filter.
+            if self._live and self._resend.is_set():
+                self._resend.clear()
+                sock.sendall(spotter_filter_command(self.spotters).encode("ascii") + b"\r\n")
             try:
                 chunk = sock.recv(4096)
             except socket.timeout:
@@ -86,6 +97,7 @@ class ClusterClient(threading.Thread):
                     sock.sendall(self.login.encode("ascii") + b"\r\n")
                     state = "await_prompt"
                 elif state == "await_prompt" and is_prompt(line):
+                    self._resend.clear()     # before reading the list, so no change is lost
                     for cmd in connect_commands(self.spotters):
                         sock.sendall(cmd.encode("ascii") + b"\r\n")
                     state = "live"

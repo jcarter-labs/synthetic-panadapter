@@ -1,7 +1,7 @@
-"""Saved settings: control values, spotter lists, login and window geometry.
+"""Saved settings: control values, spotter lists, login, skimmer search and window geometry.
 
 Stored as JSON at %APPDATA%\\synthetic-panadapter\\settings.json (~/.config elsewhere), written
-when the window closes. Every field is checked on load; a missing, unreadable or invalid
+when the window closes and when skimmers are applied. Every field is checked on load; a missing, unreadable or invalid
 field falls back to its default, so a damaged file never stops the app. Delete the file to
 return to the defaults.
 """
@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .config import SELECTIONS, Config, valid_call
 from .fade import FADE_MAX, FADE_MIN
+from .skimmers import check_bands, check_grid
 
 APP_DIR = "synthetic-panadapter"
 CENTER_MHZ_RANGE = (1.8, 54.0)
@@ -39,6 +40,22 @@ def _calls(v) -> list[str] | None:
     return list(dict.fromkeys(c.upper() for c in v))
 
 
+def _grid(v) -> str | None:
+    try:
+        return check_grid(v) if isinstance(v, str) else None
+    except ValueError:
+        return None
+
+
+def _bands(v) -> list[int] | None:
+    if not isinstance(v, list):
+        return None
+    try:
+        return check_bands(",".join(map(str, v)))
+    except ValueError:
+        return None
+
+
 def _geometry(v) -> dict | None:
     if not isinstance(v, dict):
         return None
@@ -60,6 +77,8 @@ def clean(raw) -> dict:
         "login": lambda v: v.upper() if isinstance(v, str) and valid_call(v) else None,
         "local": _calls,
         "regional_only": _calls,
+        "grid": _grid,
+        "bands": _bands,
         "window": _geometry,
     }
     out = {}
@@ -72,8 +91,8 @@ def clean(raw) -> dict:
 
 
 def apply_to_config(cfg: Config, saved: dict) -> Config:
-    """Saved login and spotter lists, except where the command line gave them."""
-    for key in CLI_KEYS:
+    """Saved login, spotter lists and skimmer search, except where the command line gave them."""
+    for key in (*CLI_KEYS, "grid", "bands"):
         if key in saved and key not in cfg.given:
             setattr(cfg, key, saved[key])
     return cfg

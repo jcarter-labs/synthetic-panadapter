@@ -8,17 +8,19 @@ from dataclasses import dataclass, field
 LOCAL_DEFAULT = ["W6YX", "AK6RI-1", "N6TV"]
 REGIONAL_ONLY_DEFAULT = ["K6FOD", "WA7LNW", "ND7K", "K7CO", "NG7M", "N7VVX", "N7TUG",
                          "KD7EFG", "KW7MM", "KW7MM-2"]
+BANDS_DEFAULT = [40, 20, 15]
 SIM_LOGIN = "N0CALL"      # placeholder for --sim runs; never saved
 MISSING_LOGIN = "give your callsign: --login YOURCALL"
 CONTINENTAL = "Continental (NA)"
 SELECTIONS = ("Local", "Regional", CONTINENTAL)
 
 # Callsign with optional /portable parts and an optional -SSID (e.g. AK6RI-1, KW7MM-2).
-_CALL = re.compile(r"^(?:[A-Z0-9]{1,4}/)?[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,4}[A-Z](?:/[A-Z0-9]{1,4})?(?:-\d{1,2})?$")
+_CALL = re.compile(r"(?:[A-Z0-9]{1,4}/)?[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,4}[A-Z](?:/[A-Z0-9]{1,4})?(?:-\d{1,2})?")
 
 
 def valid_call(c: str) -> bool:
-    return bool(_CALL.match(c.upper()))
+    # fullmatch: '$' would accept a trailing line break, which ends a cluster command early
+    return bool(_CALL.fullmatch(c.upper()))
 
 
 def _call_list(text: str) -> list[str]:
@@ -37,7 +39,8 @@ class Config:
     regional_only: list[str] = field(default_factory=lambda: list(REGIONAL_ONLY_DEFAULT))
     login: str = ""          # no default: a reader's copy must not log in as someone else
     sim: bool = False
-    spot_filt: bool = False  # --spot-filt: replace both lists at startup
+    grid: str = ""           # last grid square and bands applied in the Skimmers window
+    bands: list[int] = field(default_factory=lambda: list(BANDS_DEFAULT))
     given: set[str] = field(default_factory=set)   # options set on the command line
 
     @property
@@ -72,12 +75,8 @@ def parse_args(argv: list[str] | None = None) -> Config:
     p.add_argument("--login", type=lambda s: _call_list(s)[0], default=None,
                    help="your callsign for the NC7J login (required unless --sim or saved)")
     p.add_argument("--sim", action="store_true", help="use local simulators instead of NC7J/POTA")
-    p.add_argument("--spot-filt", action="store_true",
-                   help="replace both spotter lists with the ones spot_filt chooses for your grid square")
     a = p.parse_args(argv)
-    if a.spot_filt and (a.local or a.regional):
-        p.error("--spot-filt replaces both lists; leave out --local and --regional")
-    cfg = Config(login=a.login or "", sim=a.sim, spot_filt=a.spot_filt)
+    cfg = Config(login=a.login or "", sim=a.sim)
     if a.login:
         cfg.given.add("login")
     if a.local:

@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import ttk
 
-from . import settings, spot_filt
+from . import settings
 from .cluster_client import ClusterClient
 from .config import SELECTIONS, SIM_LOGIN, Config, parse_args, resolve_login
 from .fade import FADE_DEFAULT, FADE_MAX, FADE_MIN, blend, clamp_fade, held_opacity, opacity
@@ -23,6 +23,8 @@ from .filtering import SpotStore
 from .layout import Scale, place_labels, ticks
 from .pota_client import PotaPoller
 from .settings import BW_KHZ_RANGE, CENTER_MHZ_RANGE
+from .skimmers import Choice
+from .skimmers_window import SkimmersWindow
 from .spots import Spot
 
 ICON = Path(__file__).resolve().parent / "app.ico"   # drawn by scripts/make_icon.py
@@ -59,6 +61,7 @@ G = {
     "heading": dict(x=9, y=6),
     "readout": dict(x=9, y=28),
     "mhz": dict(x=168, y=68),
+    "skimmers": dict(relx=1.0, x=-10, y=62, anchor="ne"),
     "label_l1": dict(x=9, y=102),
     "label_r1": dict(relx=0.5, x=4, y=102),
     "field_l1": dict(x=10, y=125, relwidth=0.5, width=-15.5, height=30),
@@ -124,6 +127,8 @@ class App:
         self.root, self.cfg = root, cfg
         self.saved = settings.clean(saved or {})
         self.settings_file = settings_file      # None: nothing is saved on close
+        self.skimmer_data = (settings_file or settings.settings_path()).parent / "rbn"
+        self.skimmers_window: SkimmersWindow | None = None
         self.q: queue.Queue = queue.Queue()
         self.store = SpotStore()
         self.pota_spots: list[Spot] = []
@@ -167,6 +172,10 @@ class App:
                          arrowcolor=MUTED, padding=(4, 2), font=FONT_FIELD)
             st.map(w, bordercolor=[("focus", TEAL)], lightcolor=[("focus", "#ffffff")], darkcolor=[("focus", "#ffffff")],
                    fieldbackground=[("readonly", "#ffffff")], foreground=[("readonly", INK)])
+        st.configure("TButton", background="#ffffff", foreground=INK, bordercolor=FIELD_BORDER,
+                     lightcolor="#ffffff", darkcolor="#ffffff")
+        st.map("TButton", background=[("disabled", BG), ("active", CANVAS_BORDER)],
+               foreground=[("disabled", AXIS_DOT)])
 
         def lab(text, **place):
             w = ttk.Label(r, text=text)
@@ -178,6 +187,9 @@ class App:
         self.readout.place(**G["readout"])
         self.mhz_label = ttk.Label(r, text="MHz", foreground=MUTED, font=FONT_UNIT)
         self.mhz_label.place(**G["mhz"])
+
+        self.skimmers_button = ttk.Button(r, text="Skimmers…", command=self.open_skimmers)
+        self.skimmers_button.place(**G["skimmers"])
 
         lab("Center (MHz)", **G["label_l1"])
         lab("Bandwidth (kHz)", **G["label_r1"])
@@ -269,11 +281,34 @@ class App:
             "center_mhz": self.center_mhz, "bw_khz": self.bw_khz,
             "spotters": self.spotters_var.get(), "fade_min": self.fade_min,
             "local": self.cfg.local, "regional_only": self.cfg.regional_only,
+            "bands": self.cfg.bands,
             "window": {"w": r.winfo_width(), "h": r.winfo_height(), "x": r.winfo_x(), "y": r.winfo_y()},
         }
+        if self.cfg.grid:
+            vals["grid"] = self.cfg.grid
         if self.cfg.login and self.cfg.login != SIM_LOGIN:   # the --sim placeholder is not saved
             vals["login"] = self.cfg.login
         return vals
+
+    def open_skimmers(self) -> None:
+        if self.skimmers_window is None:
+            self.skimmers_window = SkimmersWindow(self)
+        self.skimmers_window.show()
+
+    def apply_skimmers(self, c: Choice) -> bool:
+        """Use the chosen skimmers now and save them. False if they could not be saved."""
+        self.cfg.local, self.cfg.regional_only = list(c.local), list(c.regional)
+        self.cfg.grid, self.cfg.bands = c.grid, list(c.bands)
+        if self.cluster:
+            self.cluster.set_spotters(self.cfg.regional)
+        self.redraw()
+        if self.settings_file is None:
+            return True
+        try:
+            settings.save(self.settings_file, self.values())
+        except OSError:
+            return False
+        return True
 
     def close(self) -> None:
         """Window close: save settings (a failed write must not block closing), then quit."""
@@ -311,7 +346,10 @@ class App:
         try:
             while True:
                 src, status, payload = self.q.get_nowait()
-                if status in STATUS:
+                if src == "skimmers":
+                    if self.skimmers_window:
+                        self.skimmers_window.handle(status, payload)
+                elif status in STATUS:
                     self.set_status(src, status)
                     if src == "pota" and status == "live" and payload is not None:
                         self.pota_spots = payload
@@ -423,9 +461,6 @@ def main(argv: list[str] | None = None) -> int:
     saved = settings.load(path)
     settings.apply_to_config(cfg, saved)
     resolve_login(cfg)
-    if cfg.spot_filt:
-        for note in spot_filt.update_config(cfg):
-            print(note, file=sys.stderr)
     set_taskbar_identity()
     root = tk.Tk()
     sims = []
