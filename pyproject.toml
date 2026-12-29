@@ -24,7 +24,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 synthetic_panadapter = ["app.ico"]
 "synthetic_panadapter.sim" = ["data/*"]
-"synthetic_panadapter.skimmers" = ["*.csv"]
+"synthetic_panadapter.spotter_search" = ["*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
