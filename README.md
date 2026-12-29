@@ -62,9 +62,10 @@ Outside the western US, name your own receivers:
 synthetic-panadapter --login YOURCALL --local CALL1,CALL2 --regional CALL3,CALL4
 ```
 
-The app requests the receivers you list by name, plus all North American ones. NC7J also
-relays European receivers: in a live test on 27 December 2026, a filter naming 13 receivers
-near London brought spots from 12 of them.
+The app requests the receivers you list by name, plus all North American ones. A filter
+naming 13 receivers near London was tested live on three European clusters (G3FCA-8, EA1DX
+and DL2ND-8) on 28 December 2026: all 13 sent spots, the same on each cluster. NC7J, the
+cluster this app uses, relayed European receivers too in a test the day before.
 
 <p align="center">
   <img src="figures/screenshot-actual.png" alt="Synthetic Panadapter showing live RBN spots on the left and POTA spots on the right of a 14.020–14.080 MHz scale" width="360">
