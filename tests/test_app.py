@@ -192,10 +192,16 @@ def test_resize_reflows_without_overlap(app):
     assert app.root.winfo_width() >= 300 and app.root.winfo_height() >= 600
 
 
-def test_ticks_follow_scale(app):
+@pytest.mark.parametrize("height, expected", [
+    (1131, ["14025", "14030", "14040", "14050", "14060", "14070", "14075"]),   # opening size
+    (500, ["14025", "14040", "14060", "14075"]),                               # short screen
+])
+def test_ticks_follow_scale(app, monkeypatch, height, expected):
+    # Fixed heights: Windows shrinks the real window to fit the screen the tests run on.
+    monkeypatch.setattr(app.canvas, "winfo_height", lambda: height)
     app.redraw()
     labels = sorted(app.canvas.itemcget(i, "text") for i in app.canvas.find_withtag("ticklabel"))
-    assert labels == sorted(["14075", "14070", "14060", "14050", "14040", "14030", "14025"])
+    assert labels == expected
 
 
 @pytest.mark.parametrize("status", ["trying", "live", "down"])
