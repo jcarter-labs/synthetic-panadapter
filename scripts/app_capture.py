@@ -1,4 +1,4 @@
-"""Capture the real app window and measure it against specs/screen_list.json.
+"""Capture the real app window and measure it against docs/design/screen_list.json.
 
   python scripts/app_capture.py                 # simulators (offline), default + resized
   python scripts/app_capture.py --live          # live NC7J + POTA (≤45 s, foreground)
@@ -74,7 +74,7 @@ def main(argv=None) -> int:
         root.destroy()
         for s in sims:
             s.close()
-    ref = json.loads((ROOT / "specs" / "screen_list.json").read_text(encoding="utf-8"))
+    ref = json.loads((ROOT / "docs" / "design" / "screen_list.json").read_text(encoding="utf-8"))
     rc = 0
     for name, im in shots.items():
         path = OUT / f"app_{tag}_{name}_{stamp}.png"

@@ -18,7 +18,8 @@ from .clusters import CLUSTERS, REGIONS, near_region
 from .config import valid_call
 from .settings import MAX_LOCATIONS, MAX_NAME, place_window
 from .theme import (AXIS, AXIS_DOT, BG, CANVAS_BG, CANVAS_BORDER, DUE_BG, FIELD_BORDER, FONT_ROW, FONT_SECTION,
-                    FONT_SMALL, INK, MUTED, RADIO, RBN_TEXT, SELECTED, STATUS, TEAL, WARN_BG)
+                    FONT_SMALL, INK, MUTED, RADIO, RBN_TEXT, SELECTED, STATUS, TEAL, WARN_BG,
+                    set_icon)
 
 COLUMNS = (("km", "km", 58), ("miles", "Miles", 58), ("uptime", "Uptime, 7 days", 98), ("spots", "Spots/day", 74),
            ("heard", "Heard, 15 min", 94), ("last", "Last spot", 80))
@@ -69,6 +70,7 @@ def count(n: int, what: str) -> str:
 class SpottersWindow(tk.Toplevel):
     def __init__(self, app):
         super().__init__(app.root, bg=BG, padx=14, pady=10)
+        self.withdraw()                 # set_icon would show it before show() has placed it
         from .app import dot_image      # not at the top: app imports this module
         self.app, self.data = app, app.spotter_data
         self.busy, self.cancel = False, threading.Event()
@@ -78,6 +80,7 @@ class SpottersWindow(tk.Toplevel):
         self._cluster_job: str | None = None
         self.on, self.off = dot_image(self, STATUS["live"]), dot_image(self, AXIS)
         self.title("Spotters")
+        set_icon(self)
         self.resizable(False, False)
         self.protocol("WM_DELETE_WINDOW", self.hide)
         self.bind("<Escape>", lambda e: self.hide())

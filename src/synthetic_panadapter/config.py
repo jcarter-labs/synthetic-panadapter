@@ -82,7 +82,7 @@ def parse_args(argv: list[str] | None = None) -> Config:
                    help="replace the regional-only spotter list (Regional = Local + these)")
     p.add_argument("--login", type=lambda s: _call_list(s)[0], default=None,
                    help="your callsign for the cluster login (asked for on first start if left out)")
-    p.add_argument("--sim", action="store_true", help="use local simulators instead of NC7J/POTA")
+    p.add_argument("--sim", action="store_true", help="use local simulators instead of the cluster and POTA")
     a = p.parse_args(argv)
     cfg = Config(login=a.login or "", sim=a.sim)
     if a.login:

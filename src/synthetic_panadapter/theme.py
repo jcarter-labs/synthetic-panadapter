@@ -1,4 +1,17 @@
-"""Colors and fonts shared by the windows."""
+"""Colors, fonts and icon shared by the windows."""
+import tkinter as tk
+from pathlib import Path
+
+ICON = Path(__file__).resolve().parent / "app.ico"   # drawn by scripts/make_icon.py
+
+
+def set_icon(window) -> None:
+    try:
+        window.iconbitmap(str(ICON))
+    except tk.TclError:
+        pass    # missing file, or a platform without .ico support: keep Tk's icon
+
+
 # Palette sampled from figures/screenshot.png
 BG = "#f3f6fa"
 CANVAS_BG = "#ffffff"
@@ -20,7 +33,8 @@ FONT_READOUT = ("Segoe UI Light", 42)
 FONT_UNIT = ("Segoe UI", 10)
 FONT_LABEL = ("Segoe UI", 11)
 FONT_FIELD = ("Segoe UI", 11)
-FONT_SOURCE = ("Segoe UI", 10, "bold")
+FONT_SOURCE = ("Segoe UI", 10)
+FONT_TUNED = ("Segoe UI", 10, "italic")
 FONT_TICK = ("Segoe UI", 8)
 
 SELECTED = "#e6f2f0"      # selected row, confirmations
