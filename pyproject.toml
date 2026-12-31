@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "synthetic-panadapter"
-version = "0.3.0"
+version = "0.4.0"
 description = "Band map of live CW spots from the NC7J cluster and POTA"
 readme = "README.md"
 requires-python = ">=3.13"

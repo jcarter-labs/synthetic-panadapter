@@ -1,6 +1,8 @@
-"""Stands in for N1MM's radio broadcast: a radio tuned slowly up and down the CW band."""
+"""Stands in for N1MM's radio broadcast: a radio tuned slowly up and down the CW band, until a
+command tunes it. Then it stays there."""
 from __future__ import annotations
 
+import re
 import socket
 import threading
 
@@ -30,6 +32,11 @@ class RadioSim(threading.Thread):
         super().__init__(daemon=True, name="radio-sim")
         self.port, self.lo, self.hi, self.step, self.period = port, lo, hi, step, period
         self._stop = threading.Event()
+        self.commands: list[bytes] = []
+        self._in = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self._in.bind(("127.0.0.1", 0))         # never N1MM's own port
+        self._in.settimeout(period)
+        self.tune_port = self._in.getsockname()[1]
 
     def close(self) -> None:
         self._stop.set()
@@ -37,8 +44,13 @@ class RadioSim(threading.Thread):
     def run(self) -> None:
         khz, step = 14048.0, self.step
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            while not self._stop.wait(self.period):
-                if not self.lo <= khz + step <= self.hi:
-                    step = -step
-                khz += step
+            while not self._stop.is_set():
+                try:
+                    self.commands.append(self._in.recv(65535))
+                    khz, step = float(re.search(rb"<frequency>([\d.]+)<", self.commands[-1])[1]), 0.0
+                except TimeoutError:
+                    if step and not self.lo <= khz + step <= self.hi:
+                        step = -step
+                    khz += step
                 s.sendto(message(khz), ("127.0.0.1", self.port))
+        self._in.close()

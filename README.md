@@ -63,9 +63,12 @@ marks the group nearer your grid square, but you can use any of them.
 
 To see your radio's frequency on the band map, run N1MM Logger+ on the same computer. In N1MM,
 open **Config > Configure Ports… > Broadcast Data**, tick **Radio** and enter `127.0.0.1:12062`.
-Green arrows on both scales then follow the radio, and its frequency appears above the map. The
-app only listens: it sends nothing to N1MM or the radio. Untick **Show radio frequency** in the
-**Spotters…** window to turn it off.
+Green arrows on both scales then follow the radio, and its frequency appears above the map. Untick
+**Show radio frequency** in the **Spotters…** window to turn it off.
+
+While N1MM reports the radio, a left click tunes it: on a callsign to that spot's frequency, on
+the empty map to the pointer, to the nearest 0.1 kHz. The click goes to N1MM, which tunes the
+radio. Untick **Click to tune** in the **Spotters…** window to prevent this.
 
 Add
 `--local CALL,...` or `--regional CALL,...` to replace the spotter lists, or `--sim` to run
@@ -135,7 +138,7 @@ which Windows needs for time zones. The offline simulators and their recorded da
   anchored to their exact frequency. Frequency labels fall on round values.
 - Opens tall and narrow (375 × 1380) and resizes down to 300 × 600, with the scale and
   labels reflowing to fit.
-- Click any callsign to copy it to the clipboard for logging or lookup.
+- Right-click any callsign to copy it to the clipboard for logging or lookup.
 - Sends BYE to log off NC7J when you close the window.
 - Self-healing feeds: if NC7J drops the connection the app reconnects after 30 seconds, or
   after the delay NC7J asks for, and sends every setting again. POTA is polled every

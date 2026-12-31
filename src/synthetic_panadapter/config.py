@@ -47,6 +47,8 @@ class Config:
     locations: dict[str, str] = field(default_factory=dict)   # name -> grid square
     radio: bool = True       # show the radio's frequency from N1MM
     radio_port: int = 12062  # UDP port of N1MM's radio broadcast, on this computer
+    click_tune: bool = True  # a left click on the map tunes the radio through N1MM
+    tune_port: int = 13064   # UDP port where N1MM takes commands (fixed by N1MM, not saved)
     given: set[str] = field(default_factory=set)   # options set on the command line
 
     @property

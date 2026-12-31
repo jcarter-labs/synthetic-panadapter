@@ -158,7 +158,7 @@ def test_click_copies_callsign_to_clipboard(app):
         item = next(i for i, c in app.item_call.items() if c == "W1AW/7")
         x0, y0, x1, y1 = app.canvas.bbox(item)
         app.canvas.event_generate("<Motion>", x=(x0 + x1) // 2, y=(y0 + y1) // 2)
-        app.canvas.event_generate("<Button-1>", x=(x0 + x1) // 2, y=(y0 + y1) // 2)
+        app.canvas.event_generate("<Button-3>", x=(x0 + x1) // 2, y=(y0 + y1) // 2)
         root.update()
         assert app.copied == "W1AW/7"
         assert root.clipboard_get() == "W1AW/7"

@@ -27,6 +27,7 @@ from .filtering import SpotStore
 from .layout import Scale, place_labels, ticks
 from .pota_client import PotaPoller
 from .radio_client import STALE_S, RadioListener, Tuned
+from .radio_client import tune as tune_radio
 from .settings import BW_KHZ_RANGE, CENTER_MHZ_RANGE
 from .spotter_search import freshness
 from .spotters_window import SpottersWindow, style_spotters
@@ -245,9 +246,10 @@ class App:
                                 highlightcolor=CANVAS_BORDER, bd=0)
         self.canvas.place(**G["canvas"])
         self.canvas.bind("<Configure>", lambda e: self.redraw())
-        self.canvas.tag_bind("call", "<Button-1>", self.on_click)
+        self.canvas.bind("<Button-1>", self.on_tune)
+        self.canvas.tag_bind("call", "<Button-3>", self.on_copy)
         self.canvas.tag_bind("call", "<Enter>", lambda e: self.canvas.configure(cursor="hand2"))
-        self.canvas.tag_bind("call", "<Leave>", lambda e: self.canvas.configure(cursor=""))
+        self.canvas.tag_bind("call", "<Leave>", lambda e: self._map_cursor())
         self._set_readout()
 
     def _dot(self, parent) -> tuple[tk.Canvas, int]:
@@ -299,6 +301,7 @@ class App:
             "local": self.cfg.local, "regional_only": self.cfg.regional_only,
             "bands": self.cfg.bands, "cluster": self.cfg.cluster, "locations": self.cfg.locations,
             "radio": self.cfg.radio, "radio_port": self.cfg.radio_port,
+            "click_tune": self.cfg.click_tune,
             "window": {"w": r.winfo_width(), "h": r.winfo_height(), "x": r.winfo_x(), "y": r.winfo_y()},
         }
         vals |= {k: getattr(self.cfg, k) for k in ("added", "removed") if getattr(self.cfg, k)}
@@ -420,8 +423,36 @@ class App:
         self.radio_state, self.tuned, self._tuned_at = state, tuned, time.monotonic()
         self.khz_label.configure(text=f"{tuned.khz:,.2f} kHz" if tuned else "kHz",
                                  foreground=RADIO if tuned else MUTED, font=FONT_SOURCE if tuned else FONT_TICK)
+        self._map_cursor()
         if self.spotters_window:
             self.spotters_window.show_radio()
+
+    # --- click to tune ---------------------------------------------------------------
+    def set_click_tune(self, on: bool) -> bool:
+        """False if the choice could not be saved."""
+        self.cfg.click_tune = on
+        self._map_cursor()
+        return self._save()
+
+    def _map_cursor(self) -> None:
+        """A cross only while a click would tune the radio."""
+        self.canvas.configure(cursor="crosshair" if self.cfg.click_tune and self.tuned else "")
+
+    def on_tune(self, event) -> None:
+        """Tune to the callsign's own spot, or on the empty map to the pointer. Only while N1MM
+        reports a radio. The arrows move when N1MM reports the new frequency, not before."""
+        if not (self.cfg.click_tune and self.tuned):
+            return
+        cur = self.canvas.find_withtag("current")
+        khz = self.item_khz.get(cur[0]) if cur else None
+        if khz is None:
+            khz = round(self.scale.khz(event.y), 1)
+            if not self.scale.contains(khz):
+                return
+        try:
+            tune_radio(khz, self.tuned.nr, self.cfg.tune_port)
+        except OSError:
+            pass                    # the arrows stay where they are
 
     def _set_rbn_status(self, status: str, reason: str | None = None) -> None:
         """The reason stays through later attempts, so there is time to read it."""
@@ -504,7 +535,7 @@ class App:
     def redraw(self) -> None:
         cv = self.canvas
         cv.delete("all")
-        self.drawn, self.item_call = [], {}
+        self.drawn, self.item_call, self.item_khz = [], {}, {}
         w, h = cv.winfo_width(), cv.winfo_height()
         if w < 50 or h < 50:
             return
@@ -569,11 +600,11 @@ class App:
             cv.create_oval(x_scale - 3, ty - 3, x_scale + 3, ty + 3, fill=line, outline="", tags=("spotdot", source))
             tid = cv.create_text(x_text, ly, text=call, anchor="w" if direction > 0 else "e",
                                  fill=fg, font=font, tags=("call", source))
-            self.item_call[tid] = call
+            self.item_call[tid], self.item_khz[tid] = call, khz
             self.drawn.append(Drawn(call, source, khz, ty, ly, fg))
 
     # --- clipboard -------------------------------------------------------------------
-    def on_click(self, event=None) -> None:
+    def on_copy(self, event=None) -> None:
         cur = self.canvas.find_withtag("current")
         if not cur or cur[0] not in self.item_call:
             return
@@ -614,6 +645,7 @@ def main(argv: list[str] | None = None) -> int:
             s.bind(("127.0.0.1", 0))
             cfg.radio_port = s.getsockname()[1]     # a free port: N1MM's is left to the real app
         n = RadioSim(cfg.radio_port)
+        cfg.tune_port = n.tune_port                 # clicks must not reach the real radio
         n.start()
         sims = [a, p, n]
         cluster_addr, pota_url = ("127.0.0.1", a.port), p.url

@@ -1,6 +1,6 @@
-"""The radio's frequency, from N1MM Logger+'s radio broadcast (UDP on this computer).
+"""The radio's frequency, from and to N1MM Logger+ (UDP on this computer).
 
-Receives only: nothing is ever sent to N1MM or to the radio. N1MM sends one RadioInfo message
+The listener only receives. tune() is the one thing sent, and only to N1MM. N1MM sends one RadioInfo message
 per radio (or per VFO in SO2V) on every change and at least every 10 seconds.
 https://n1mmwp.hamdocs.com/appendices/external-udp-broadcasts/
 
@@ -16,6 +16,7 @@ import threading
 from dataclasses import dataclass
 
 PORT = 12062                 # not N1MM's usual 12060, which other programs often hold
+TUNE_PORT = 13064            # where N1MM listens for commands
 STALE_S = 25.0               # two missed messages
 KHZ_RANGE = (100.0, 500_000.0)
 _FIELD = re.compile(r"<(\w+)>([^<]*)</\1>")     # tolerant of the rest of the message
@@ -25,6 +26,7 @@ _FIELD = re.compile(r"<(\w+)>([^<]*)</\1>")     # tolerant of the rest of the me
 class Tuned:
     khz: float               # receive frequency
     tx_khz: float | None = None     # transmit frequency, only when split
+    nr: int = 1              # N1MM's number for the radio (in SO2V, for the VFO)
 
 
 def _khz(text: str) -> float | None:
@@ -42,8 +44,8 @@ def parse(data: bytes) -> tuple[bool, Tuned | None]:
     if "<RadioInfo>" not in text:
         return False, None
     f = {k: v.strip() for k, v in _FIELD.findall(text)}
-    nr = f.get("RadioNr", "")
-    if f.get("FocusRadioNr", nr) not in (nr, "", "0"):
+    nr_text = f.get("RadioNr", "")
+    if f.get("FocusRadioNr", nr_text) not in (nr_text, "", "0"):
         return False, None
     if f.get("IsConnected", "").lower() == "false":
         return True, None
@@ -51,7 +53,20 @@ def parse(data: bytes) -> tuple[bool, Tuned | None]:
     if khz is None:
         return False, None
     tx = _khz(f.get("TXFreq", "")) if f.get("IsSplit", "").lower() == "true" else None
-    return True, Tuned(khz, tx if tx != khz else None)
+    return True, Tuned(khz, tx if tx != khz else None, 2 if nr_text == "2" else 1)
+
+
+def tune_message(khz: float, nr: int = 1) -> bytes:
+    """N1MM's documented command. Its "mouse button" also names the radio: Left 1, Right 2."""
+    return (f'<?xml version="1.0" encoding="utf-8"?>\n<radio_setfrequency><app>DXSpotter</app><radionr>{nr}</radionr>'
+            f"<frequency>{khz:.2f}</frequency><mousebutton>{'Right' if nr == 2 else 'Left'}</mousebutton>"
+            "</radio_setfrequency>").encode()
+
+
+def tune(khz: float, nr: int, port: int) -> None:
+    """Ask N1MM to tune the radio. No answer comes back: its next broadcast shows the result."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.sendto(tune_message(khz, nr), ("127.0.0.1", port))
 
 
 class RadioListener(threading.Thread):

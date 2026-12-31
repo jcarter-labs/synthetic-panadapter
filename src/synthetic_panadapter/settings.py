@@ -94,6 +94,7 @@ def clean(raw) -> dict:
         "removed": _calls,
         "locations": _locations,
         "radio": lambda v: v if isinstance(v, bool) else None,
+        "click_tune": lambda v: v if isinstance(v, bool) else None,
         "radio_port": lambda v: _num(v, 1024, 65535, kind=int) if isinstance(v, int) else None,
         "window": _geometry,
     }
@@ -108,7 +109,8 @@ def clean(raw) -> dict:
 
 def apply_to_config(cfg: Config, saved: dict) -> Config:
     """Saved login, cluster, spotter lists and search, except where the command line gave them."""
-    for key in (*CLI_KEYS, "cluster", "grid", "bands", "added", "removed", "locations", "radio", "radio_port"):
+    for key in (*CLI_KEYS, "cluster", "grid", "bands", "added", "removed", "locations", "radio", "radio_port",
+                "click_tune"):
         if key in saved and key not in cfg.given:
             setattr(cfg, key, saved[key])
     return cfg
