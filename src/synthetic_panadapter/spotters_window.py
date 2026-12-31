@@ -16,7 +16,7 @@ from . import spotter_search as search
 from .cluster_parser import spotter_filter_command
 from .clusters import CLUSTERS, REGIONS, near_region
 from .config import valid_call
-from .settings import MAX_LOCATIONS, MAX_NAME
+from .settings import MAX_LOCATIONS, MAX_NAME, place_window
 from .theme import (AXIS, AXIS_DOT, BG, CANVAS_BG, CANVAS_BORDER, DUE_BG, FIELD_BORDER, FONT_ROW, FONT_SECTION,
                     FONT_SMALL, INK, MUTED, RADIO, RBN_TEXT, SELECTED, STATUS, TEAL, WARN_BG)
 
@@ -257,8 +257,14 @@ class SpottersWindow(tk.Toplevel):
         self.show_radio()
 
     def show(self) -> None:
+        from .app import screen_area    # not at the top: app imports this module
         if not self.winfo_viewable():
             self.reset()
+            at = self.app.spotters_at
+            if at and self.state() != "iconic":     # a minimized window goes back by itself
+                _, on_screen, xy = place_window(at, screen_area(self), (1, 1)).partition("+")
+                main = self.app.root            # its monitor may be gone: then beside the main window
+                self.geometry(f"+{xy}" if on_screen else f"+{main.winfo_x() + 40}+{main.winfo_y() + 40}")
         self.deiconify()
         self.lift()
         self.grid_entry.focus_set()
@@ -266,7 +272,14 @@ class SpottersWindow(tk.Toplevel):
     def hide(self) -> None:
         if self._cluster_job:           # a choice the user can see is never dropped
             self._use_cluster()
+        self.app._save()                # with the position; if that fails, this session still has it
         self.withdraw()
+
+    def note_place(self) -> None:
+        """Remember the position, unless the window is hidden or minimized."""
+        if self.winfo_viewable():
+            self.app.spotters_at = {"w": self.winfo_width(), "h": self.winfo_height(),
+                                    "x": self.winfo_x(), "y": self.winfo_y()}
 
     def _say(self, text: str, error: bool = False, undo: bool = False) -> None:
         """Show a message. Undo appears only beside the change it takes back."""

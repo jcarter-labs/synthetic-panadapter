@@ -10,6 +10,7 @@ GOOD = {
     "center_mhz": 7.03, "bw_khz": 20.0, "spotters": "Local", "fade_min": 5,
     "login": "N6YU-6", "local": ["W6YX", "N6TV"], "regional_only": ["K6FOD"],
     "window": {"w": 400, "h": 900, "x": 120, "y": 40},
+    "spotters_window": {"w": 630, "h": 900, "x": -500, "y": 40},
 }
 
 
@@ -21,7 +22,7 @@ def test_clean_drops_each_invalid_field_and_keeps_the_rest():
     bad = {
         "center_mhz": 99.0, "bw_khz": "50", "spotters": "Global", "fade_min": True,
         "login": "not a call", "local": [], "regional_only": ["K6FOD", 7],
-        "window": {"w": 400, "h": 900, "x": 1.5, "y": 0}, "unknown": 1,
+        "window": {"w": 400, "h": 900, "x": 1.5, "y": 0}, "spotters_window": [1, 2], "unknown": 1,
     }
     assert settings.clean(bad) == {}
     assert settings.clean({**bad, "bw_khz": 30}) == {"bw_khz": 30.0}

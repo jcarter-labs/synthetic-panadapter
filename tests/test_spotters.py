@@ -595,3 +595,67 @@ def test_button_does_not_cover_the_readout(app, width, due):
     b, m = app.spotters_button, app.mhz_label
     assert b.winfo_x() >= m.winfo_x() + m.winfo_width() and b.winfo_x() + b.winfo_width() <= width
     assert b.winfo_y() + b.winfo_height() <= app.bw_entry.winfo_y()
+
+
+# ---------- where the window opens ----------
+
+def position(a):
+    a.root.update()
+    w = a.spotters_window
+    return w.winfo_x(), w.winfo_y()
+
+
+def restart(tk_root, a):
+    top = tk.Toplevel(tk_root)
+    b = App(top, Config(login="N0CALL"), connect=False, saved=settings.load(a.settings_file), settings_file=a.settings_file)
+    top.update()
+    return b
+
+
+@pytest.mark.parametrize("quit_while_open", [False, True])
+def test_window_reopens_where_it_was(app, tk_root, quit_while_open):
+    app.open_spotters()
+    app.root.update()
+    app.spotters_window.geometry("+143+87")
+    assert position(app) == (143, 87)
+    size = app.spotters_window.winfo_width(), app.spotters_window.winfo_height()
+    if not quit_while_open:
+        app.spotters_window.hide()
+        app.root.update()
+        app.open_spotters()
+        assert position(app) == (143, 87)
+        app.spotters_window.hide()
+    app.close()
+    b = restart(tk_root, app)
+    b.open_spotters()
+    assert position(b) == (143, 87)
+    assert (b.spotters_window.winfo_width(), b.spotters_window.winfo_height()) == size
+    b.root.destroy()
+
+
+def test_position_is_kept_when_the_window_is_never_opened(app, tk_root):
+    app.spotters_at = {"w": 630, "h": 900, "x": 143, "y": 87}
+    app.close()
+    assert settings.load(app.settings_file)["spotters_window"]["x"] == 143
+
+
+def test_a_position_on_a_missing_monitor_is_not_used(app):
+    app.root.geometry("+60+50")
+    app.root.update()
+    app.spotters_at = {"w": 630, "h": 900, "x": 90000, "y": 87}
+    app.open_spotters()
+    assert position(app) == (app.root.winfo_x() + 40, app.root.winfo_y() + 40)
+
+
+def test_a_minimized_window_does_not_overwrite_the_position(app):
+    app.open_spotters()
+    app.root.update()
+    app.spotters_window.geometry("+143+87")
+    app.root.update()
+    app._save()
+    app.spotters_window.iconify()
+    app.root.update()
+    app._save()
+    assert settings.load(app.settings_file)["spotters_window"]["x"] == 143
+    app.open_spotters()
+    assert position(app) == (143, 87)

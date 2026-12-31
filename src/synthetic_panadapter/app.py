@@ -128,6 +128,7 @@ class App:
         self.settings_file = settings_file      # None: nothing is saved on close
         self.spotter_data = (settings_file or settings.settings_path()).parent / "rbn"
         self.spotters_window: SpottersWindow | None = None
+        self.spotters_at: dict | None = self.saved.get("spotters_window")    # where it was last seen
         self.callsign_window: CallsignWindow | None = None
         self.fixed_cluster = cluster_addr is not None    # simulator: never switch to a live cluster
         self.rbn_status = "trying"
@@ -309,6 +310,10 @@ class App:
             vals["grid"] = self.cfg.grid
         if self.cfg.login and self.cfg.login != SIM_LOGIN:   # the --sim placeholder is not saved
             vals["login"] = self.cfg.login
+        if self.spotters_window:
+            self.spotters_window.note_place()
+        if self.spotters_at:
+            vals["spotters_window"] = self.spotters_at
         return vals
 
     def open_spotters(self) -> None:
