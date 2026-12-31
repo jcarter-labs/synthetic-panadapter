@@ -97,6 +97,7 @@ def clean(raw) -> dict:
         "click_tune": lambda v: v if isinstance(v, bool) else None,
         "radio_port": lambda v: _num(v, 1024, 65535, kind=int) if isinstance(v, int) else None,
         "window": _geometry,
+        "spotters_window": _geometry,
     }
     out = {}
     for key, check in checks.items():
