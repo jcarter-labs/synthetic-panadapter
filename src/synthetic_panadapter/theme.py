@@ -12,6 +12,7 @@ TEAL = "#0a766e"          # readout, POTA source label
 RBN_TEXT = "#3b4048"
 POTA_TEXT = "#1f8a78"
 TICK_TEXT = MUTED
+RADIO = TEAL              # the radio's frequency, like the readout
 STATUS = {"live": "#1e9e4a", "down": "#d03030", "trying": "#e0a020"}
 
 FONT_HEADING = ("Segoe UI", 13, "bold")

@@ -61,6 +61,12 @@ If a cluster is down, press **Spotters…** and choose another of the six; the a
 second. The window says why a connection was lost, with the last line the cluster sent, if any. It
 marks the group nearer your grid square, but you can use any of them.
 
+To see your radio's frequency on the band map, run N1MM Logger+ on the same computer. In N1MM,
+open **Config > Configure Ports… > Broadcast Data**, tick **Radio** and enter `127.0.0.1:12062`.
+Green arrows on both scales then follow the radio, and its frequency appears above the map. The
+app only listens: it sends nothing to N1MM or the radio. Untick **Show radio frequency** in the
+**Spotters…** window to turn it off.
+
 Add
 `--local CALL,...` or `--regional CALL,...` to replace the spotter lists, or `--sim` to run
 the real window on the built-in simulators with no network.

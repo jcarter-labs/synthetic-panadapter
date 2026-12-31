@@ -18,7 +18,7 @@ from .clusters import CLUSTERS, REGIONS, near_region
 from .config import valid_call
 from .settings import MAX_LOCATIONS, MAX_NAME
 from .theme import (AXIS, AXIS_DOT, BG, CANVAS_BG, CANVAS_BORDER, DUE_BG, FIELD_BORDER, FONT_ROW, FONT_SECTION,
-                    FONT_SMALL, INK, MUTED, RBN_TEXT, SELECTED, STATUS, TEAL, WARN_BG)
+                    FONT_SMALL, INK, MUTED, RADIO, RBN_TEXT, SELECTED, STATUS, TEAL, WARN_BG)
 
 COLUMNS = (("km", "km", 58), ("miles", "Miles", 58), ("uptime", "Uptime, 7 days", 98), ("spots", "Spots/day", 74),
            ("heard", "Heard, 15 min", 94), ("last", "Last spot", 80))
@@ -38,6 +38,8 @@ def style_spotters(st: ttk.Style) -> None:
     st.configure("Field.TLabel", font=FONT_ROW)
     st.configure("Panel.TRadiobutton", background=CANVAS_BG, foreground=INK, font=FONT_ROW, indicatorforeground=TEAL)
     st.map("Panel.TRadiobutton", background=[("active", CANVAS_BG)], foreground=[("disabled", AXIS_DOT)])
+    st.configure("Radio.TCheckbutton", background=BG, foreground=INK, font=FONT_ROW)
+    st.map("Radio.TCheckbutton", background=[("active", BG)])
     chosen = [("selected", TEAL), ("active", CANVAS_BORDER)]
     st.configure("Chip.Toolbutton", background=CANVAS_BG, foreground=MUTED, bordercolor=FIELD_BORDER, relief="solid",
                  lightcolor=CANVAS_BG, darkcolor=CANVAS_BG, padding=(7, 4), font=FONT_ROW, anchor="center")
@@ -83,6 +85,7 @@ class SpottersWindow(tk.Toplevel):
         self._build_search()
         self._build_list()
         self._build_data()
+        self._build_radio()
         self.reset()
 
     # --- widgets -------------------------------------------------------------------
@@ -202,6 +205,35 @@ class SpottersWindow(tk.Toplevel):
         self.update_button = ttk.Button(box, text="Update", width=10, command=self.update_data)
         self.update_button.grid(row=0, column=1, rowspan=2, padx=(10, 0))
 
+    def _build_radio(self) -> None:
+        row = ttk.Frame(self)
+        row.pack(fill="x", pady=(8, 0))
+        self.radio_var = tk.BooleanVar(self)
+        self.radio_box = ttk.Checkbutton(row, text="Show radio frequency", variable=self.radio_var,
+                                         style="Radio.TCheckbutton", command=self._radio_picked)
+        self.radio_box.pack(side="left")
+        self.radio_text = ttk.Label(row, style="Small.TLabel")
+        self.radio_text.pack(side="left", padx=(12, 0))
+
+    def _radio_picked(self) -> None:
+        if not self.app.set_radio(self.radio_var.get()):
+            self._say("The radio choice is in use, but could not be saved for the next start.", error=True)
+
+    def show_radio(self) -> None:
+        app, port = self.app, self.app.cfg.radio_port
+        self.radio_var.set(app.cfg.radio)
+        if not app.cfg.radio:
+            text = ""
+        elif app.tuned:
+            text = f"{app.tuned.khz:,.2f} kHz from N1MM"
+            if app.tuned.tx_khz:
+                text += f", transmitting on {app.tuned.tx_khz:,.2f} kHz"
+        else:
+            text = {"lost": "N1MM is running but reports no radio connected.",
+                    "blocked": f"Another program is using port {port}."}.get(
+                app.radio_state, f"Waiting for N1MM (Broadcast Data tab: Radio, 127.0.0.1:{port})")
+        self.radio_text.configure(text=text, foreground=RADIO if app.tuned else MUTED)
+
     # --- showing and hiding ----------------------------------------------------------
     def reset(self) -> None:
         """Everything as now in use."""
@@ -212,6 +244,7 @@ class SpottersWindow(tk.Toplevel):
         self._show_list()
         self.show_connection()
         self.show_data()
+        self.show_radio()
 
     def show(self) -> None:
         if not self.winfo_viewable():
@@ -266,7 +299,7 @@ class SpottersWindow(tk.Toplevel):
             for c in cfg.removed:
                 t.insert("", "end", iid=c, text=f"  {c}", tags=("removed",))
         n = len(t.get_children())
-        room = max(6, (self.winfo_screenheight() - 675) // ROW_HEIGHT)      # the rest of the window needs 675 px
+        room = max(3, (self.winfo_screenheight() - 725) // ROW_HEIGHT)      # 725: all but the list; 3 fit 768
         rows = min(n, MAX_ROWS, room)
         t.configure(height=rows)
         self.scroll.pack_forget()

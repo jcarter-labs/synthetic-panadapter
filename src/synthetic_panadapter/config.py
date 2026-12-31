@@ -45,6 +45,8 @@ class Config:
     added: list[str] = field(default_factory=list)      # spotters the user added by hand
     removed: list[str] = field(default_factory=list)    # spotters the user removed by hand
     locations: dict[str, str] = field(default_factory=dict)   # name -> grid square
+    radio: bool = True       # show the radio's frequency from N1MM
+    radio_port: int = 12062  # UDP port of N1MM's radio broadcast, on this computer
     given: set[str] = field(default_factory=set)   # options set on the command line
 
     @property
