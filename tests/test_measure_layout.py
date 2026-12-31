@@ -33,7 +33,7 @@ def test_screenshot_canvas_and_fields(shot_metrics):
 
 
 def test_screen_list_reproduces(shot_metrics):
-    ref = json.loads((ROOT / "specs" / "screen_list.json").read_text(encoding="utf-8"))
+    ref = json.loads((ROOT / "docs" / "design" / "screen_list.json").read_text(encoding="utf-8"))
     rows = compare(shot_metrics, ref)
     assert rows and all(ok for *_, ok in rows)
 
@@ -103,13 +103,13 @@ def test_client_box_strips_title_bar_and_border():
 
 
 def test_expected_at_size_is_identity_at_reference(shot_metrics):
-    ref = json.loads((ROOT / "specs" / "screen_list.json").read_text(encoding="utf-8"))
+    ref = json.loads((ROOT / "docs" / "design" / "screen_list.json").read_text(encoding="utf-8"))
     exp = expected_at_size(ref, ref["width"], ref["height"])
     assert all(ok for *_, ok in compare(shot_metrics, exp))
 
 
 def test_expected_at_size_resized():
-    ref = json.loads((ROOT / "specs" / "screen_list.json").read_text(encoding="utf-8"))
+    ref = json.loads((ROOT / "docs" / "design" / "screen_list.json").read_text(encoding="utf-8"))
     e = expected_at_size(ref, 320, 800)
     assert e["canvas"] == [12, 239, 307, 787]
     assert e["status_dots"][1][0] == 303

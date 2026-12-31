@@ -1,4 +1,4 @@
-"""Live check: every link and image in README.md resolves (foreground, 60 s budget).
+"""Live check: every link and image in README.md and the pages in docs/ resolves (foreground, 60 s budget).
 
 Usage: python scripts/readme_link_check.py
 
@@ -33,6 +33,25 @@ def extract_links(text: str) -> list[str]:
     return out
 
 
+def pages() -> list[Path]:
+    return [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+
+
+def anchors(text: str) -> set[str]:
+    """GitHub's link names for the headings of a page."""
+    return {re.sub(r"[^\w\- ]", "", h.lower()).strip().replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)}
+
+
+def check_local(page: Path, link: str) -> str:
+    name, _, anchor = link.partition("#")
+    target = page.parent / name if name else page
+    if not target.exists():
+        return "missing"
+    if anchor and anchor not in anchors(target.read_text(encoding="utf-8")):
+        return "no such heading"
+    return "exists"
+
+
 def check_remote(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "readme-link-check"})
     try:
@@ -47,7 +66,11 @@ def check_remote(url: str) -> str:
 def main() -> int:
     t0 = time.monotonic()
     bad = 0
-    for link in extract_links((ROOT / "README.md").read_text(encoding="utf-8")):
+    links = {}                          # each remote address is fetched once
+    for page in pages():
+        for link in extract_links(page.read_text(encoding="utf-8")):
+            links.setdefault(link if "://" in link else (page, link), (page, link))
+    for page, link in links.values():
         if link.startswith(("http://", "https://")):
             if time.monotonic() - t0 > BUDGET_S:
                 print(f"SKIP {link} (60 s budget used up)")
@@ -56,9 +79,9 @@ def main() -> int:
             res = check_remote(link)
             ok = res.startswith("2")
         else:
-            ok = (ROOT / link.split("#")[0]).exists()
-            res = "exists" if ok else "missing"
-        print(("PASS " if ok else "FAIL ") + f"{res:8} {link}")
+            res = check_local(page, link)
+            ok = res == "exists"
+        print(("PASS " if ok else "FAIL ") + f"{res:8} {page.name}: {link}")
         bad += not ok
     print(f"{bad} problem(s), {time.monotonic() - t0:.0f} s")
     return 1 if bad else 0

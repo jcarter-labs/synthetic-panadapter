@@ -4,8 +4,9 @@ Usage: python scripts/readme_fresh_install_check.py pipx|dev
 
 Clones the public repo (GitHub) and installs from PyPI, so it is a live third-party call:
 run it only with the user's approval. `pipx` mode uses a throwaway PIPX_HOME and
-PIPX_BIN_DIR so the real pipx install is untouched; it then checks that the command
-refuses without --login and that --sim stays up for 5 s. `dev` mode creates .venv,
+PIPX_BIN_DIR so the real pipx install is untouched; it then checks that the first start
+(which asks for a callsign) and --sim each stay up for 5 s. Close the app first: a second
+copy only brings the open one forward. `dev` mode creates .venv,
 installs ".[dev]" and runs pytest.
 """
 from __future__ import annotations
@@ -47,6 +48,18 @@ def check(ok: bool, what: str) -> None:
         raise SystemExit(1)
 
 
+def stays_open(cmd: list[str], seconds: float = 5.0, **kw) -> bool:
+    p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
+    try:
+        p.wait(seconds)
+        return False
+    except subprocess.TimeoutExpired:
+        return True
+    finally:
+        p.kill()
+        p.wait()
+
+
 def main(mode: str) -> int:
     b = Budget()
     work = Path(tempfile.mkdtemp(prefix="readme_check_"))
@@ -64,15 +77,9 @@ def main(mode: str) -> int:
             appdata = work / "appdata"
             appdata.mkdir()
             env2 = dict(os.environ, APPDATA=str(appdata))
-            r = b.run([str(exe)], cwd=work, env=env2)
-            check(r.returncode != 0 and "--login YOURCALL" in r.stderr + r.stdout,
-                  "no login: refuses with the --login YOURCALL message")
-            p = subprocess.Popen([str(exe), "--sim"], cwd=work, env=env2,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            time.sleep(5)
-            alive = p.poll() is None
-            p.terminate()
-            check(alive, "--sim still running after 5 s")
+            check(stays_open([str(exe)], cwd=work, env=env2),
+                  "first start still running after 5 s (if not, is the app already open?)")
+            check(stays_open([str(exe), "--sim"], cwd=work, env=env2), "--sim still running after 5 s")
         else:
             r = b.run(["py", "-3.13", "-m", "venv", ".venv"], cwd=repo)
             check(r.returncode == 0, "venv created")

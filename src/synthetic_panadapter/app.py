@@ -34,11 +34,10 @@ from .spotters_window import SpottersWindow, style_spotters
 from .theme import (
     BG, CANVAS_BG, CANVAS_BORDER, FIELD_BORDER, AXIS, AXIS_DOT, MUTED, INK, TEAL, RADIO, RBN_TEXT,
     POTA_TEXT, TICK_TEXT, STATUS, FONT_HEADING, FONT_READOUT, FONT_UNIT, FONT_LABEL, FONT_FIELD,
-    FONT_SOURCE, FONT_TICK,
+    FONT_SOURCE, FONT_TICK, FONT_TUNED, set_icon,
 )
 from .spots import Spot
 
-ICON = Path(__file__).resolve().parent / "app.ico"   # drawn by scripts/make_icon.py
 
 DEFAULTS = {"center_mhz": 14.050, "bw_khz": 50.0, "spotters": "Regional", "fade_min": FADE_DEFAULT}
 MIN_SIZE = (300, 600)
@@ -158,13 +157,10 @@ class App:
     # --- widgets -------------------------------------------------------------------
     def _build(self) -> None:
         """Widgets placed at client-px positions measured from figures/screenshot.png
-        (specs/screen_list.json). Columns use relative widths, so the window resizes."""
+        (docs/design/screen_list.json). Columns use relative widths, so the window resizes."""
         r = self.root
         r.title("DX Spotter")
-        try:
-            r.iconbitmap(str(ICON))
-        except tk.TclError:
-            pass    # missing file, or a platform without .ico support: keep Tk's icon
+        set_icon(r)
         r.configure(bg=BG)
         r.geometry(f"{OPEN_SIZE[0]}x{OPEN_SIZE[1]}")
         if "window" in self.saved:
@@ -427,7 +423,7 @@ class App:
     def _set_tuned(self, state: str, tuned: Tuned | None) -> None:
         self.radio_state, self.tuned, self._tuned_at = state, tuned, time.monotonic()
         self.khz_label.configure(text=f"{tuned.khz:,.2f} kHz" if tuned else "kHz",
-                                 foreground=RADIO if tuned else MUTED, font=FONT_SOURCE if tuned else FONT_TICK)
+                                 foreground=RADIO if tuned else MUTED, font=FONT_TUNED if tuned else FONT_TICK)
         self._map_cursor()
         if self.spotters_window:
             self.spotters_window.show_radio()

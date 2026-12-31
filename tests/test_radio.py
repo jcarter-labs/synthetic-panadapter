@@ -3,6 +3,7 @@ import queue
 import socket
 import time
 import tkinter as tk
+from tkinter.font import Font
 from xml.etree import ElementTree
 
 import pytest
@@ -237,6 +238,16 @@ def test_radio_choice_is_visible_on_a_768_px_screen(app, monkeypatch):
     assert w.winfo_reqheight() + title_bar <= 768
     row = w.radio_box.master
     assert row.winfo_ismapped() and row.winfo_y() + row.winfo_height() <= w.winfo_height()
+
+
+def test_column_heads_are_plain_and_the_tuned_frequency_is_italic(app):
+    def style(label):
+        f = Font(app.root, font=label.cget("font")).actual()
+        return f["weight"], f["slant"]
+    tune(app, 14052.3)
+    heads = [w for w in app.root.winfo_children() if w.winfo_class() == "TLabel" and w.cget("text") in ("RBN", "POTA")]
+    assert [style(w) for w in heads] == [("normal", "roman")] * 2
+    assert style(app.khz_label) == ("normal", "italic")
 
 
 def test_messages_do_not_resize_the_window(app):

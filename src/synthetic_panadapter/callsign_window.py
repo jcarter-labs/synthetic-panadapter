@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from .config import SIM_LOGIN, valid_call
+from .theme import set_icon
 
 HELP = "Clusters require a callsign for login."
 
@@ -14,6 +15,7 @@ class CallsignWindow(tk.Toplevel):
         super().__init__(app.root, bg=app.root.cget("bg"), padx=14, pady=12)
         self.app = app
         self.title("Callsign")
+        set_icon(self)
         self.resizable(False, False)
         self.transient(app.root)
         self.bind("<Escape>", lambda e: self.destroy())
