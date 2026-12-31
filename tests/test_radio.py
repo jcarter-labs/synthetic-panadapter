@@ -3,6 +3,7 @@ import queue
 import socket
 import time
 import tkinter as tk
+from xml.etree import ElementTree
 
 import pytest
 
@@ -10,7 +11,7 @@ from synthetic_panadapter import app as app_module
 from synthetic_panadapter import settings
 from synthetic_panadapter.app import AXIS_X, App
 from synthetic_panadapter.config import Config
-from synthetic_panadapter.radio_client import PORT, STALE_S, RadioListener, Tuned, parse
+from synthetic_panadapter.radio_client import PORT, STALE_S, TUNE_PORT, RadioListener, Tuned, parse, tune_message
 from synthetic_panadapter.sim.radio_sim import RadioSim, message
 from synthetic_panadapter.spots import Spot
 
@@ -49,7 +50,7 @@ def test_split_gives_the_transmit_frequency_only_when_it_differs():
 
 def test_only_the_radio_with_focus_is_used():
     assert parse(message(14025, nr=2, focus=1)) == (False, None)
-    assert parse(message(14025, nr=2, focus=2)) == (True, Tuned(14025.0))
+    assert parse(message(14025, nr=2, focus=2)) == (True, Tuned(14025.0, nr=2))
 
 
 def test_radio_lost_by_n1mm():
@@ -249,6 +250,102 @@ def test_messages_do_not_resize_the_window(app):
         sizes.add((w.winfo_width(), w.winfo_height()))
         assert w.radio_text.winfo_reqwidth() <= w.radio_text.winfo_width()
     assert len(sizes) == 1
+
+
+# ---------- click to tune ----------
+
+@pytest.fixture
+def commands(app):
+    """What the app sends to N1MM."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.bind(("127.0.0.1", 0))
+        s.settimeout(0.3)
+        app.cfg.tune_port = s.getsockname()[1]
+
+        def read():
+            try:
+                return s.recv(65535)
+            except TimeoutError:
+                return None
+        yield read
+
+
+def click(app, x, y, button=1):
+    cv = app.canvas
+    cv.event_generate("<Motion>", x=round(x), y=round(y))
+    cv.update()
+    cv.event_generate(f"<Button-{button}>", x=round(x), y=round(y))
+    cv.update()
+
+
+def test_tune_message_is_what_n1mm_documents():
+    root = ElementTree.fromstring(tune_message(14053.284))
+    assert root.tag == "radio_setfrequency"
+    assert {e.tag: e.text for e in root} == {"app": "DXSpotter", "radionr": "1", "frequency": "14053.28", "mousebutton": "Left"}
+    assert b"<radionr>2</radionr>" in tune_message(7030, 2) and b"Right" in tune_message(7030, 2)
+    assert TUNE_PORT == 13064 == Config().tune_port
+
+
+def test_click_on_the_map_tunes_to_the_pointer(app, commands):
+    tune(app, 14040.0, nr=2)
+    y = round(app.scale.y(14052.3))
+    click(app, 200, y)
+    assert commands() == tune_message(round(app.scale.khz(y), 1), 2)
+    assert app.tuned.khz == 14040.0                     # moves only when N1MM reports it
+    click(app, 200, 1)                                  # above the scale
+    assert commands() is None
+
+
+def test_left_click_on_a_callsign_tunes_to_its_spot_and_right_click_copies(app, commands, monkeypatch):
+    copied = []
+    monkeypatch.setattr(app, "copy", copied.append)     # not the user's clipboard
+    app.pota_spots = [Spot(c, k, "x", app.now(), "pota") for c, k in (("K1ABC", 14052.37), ("K2ABC", 14052.4))]
+    tune(app, 14040.0)
+    d = next(d for d in app.drawn if d.call == "K1ABC")
+    x0, y0, x1, y1 = app.canvas.bbox(next(i for i, c in app.item_call.items() if c == "K1ABC"))
+    assert abs(d.y_label - d.y_target) > 2              # pushed aside, so the pointer is not on its frequency
+    click(app, (x0 + x1) / 2, (y0 + y1) / 2)
+    assert commands() == tune_message(14052.37) and copied == []
+    click(app, (x0 + x1) / 2, (y0 + y1) / 2, button=3)
+    assert commands() is None and copied == ["K1ABC"]
+    click(app, 200, app.scale.y(14035), button=3)
+    assert commands() is None and copied == ["K1ABC"]
+
+
+def test_no_tuning_without_a_radio_or_when_turned_off(app, commands):
+    app.open_spotters()
+    w, cv = app.spotters_window, app.canvas
+    app.redraw()
+    click(app, 200, 300)
+    assert commands() is None and str(cv["cursor"]) == ""
+    tune(app, 14040.0)
+    assert str(cv["cursor"]) == "crosshair"
+    w.tune_box.invoke()
+    click(app, 200, 300)
+    assert commands() is None and str(cv["cursor"]) == ""
+    assert settings.load(app.settings_file)["click_tune"] is False
+    w.tune_box.invoke()
+    click(app, 200, 300)
+    assert commands()
+    w.radio_box.invoke()                                # no reports, so no tuning either
+    assert w.tune_box.instate(["disabled"])
+    click(app, 200, 300)
+    assert commands() is None
+
+
+def test_click_moves_the_simulated_radio_and_the_arrows(app):
+    s = RadioSim(app.cfg.radio_port, period=0.02)
+    app.cfg.tune_port = s.tune_port
+    s.start()
+    assert wait(lambda: app.drain() and app.tuned)
+    app.redraw()
+    y = round(app.scale.y(14060))
+    click(app, 200, y)
+    want = round(app.scale.khz(y), 1)
+    assert wait(lambda: app.drain() and app.tuned.khz == want)
+    s.close()
+    s.join(2)
+    assert len(s.commands) == 1 and not s.is_alive()
 
 
 def test_settings_and_default_port():

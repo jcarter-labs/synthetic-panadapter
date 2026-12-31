@@ -35,5 +35,11 @@ def leave_running_programs_alone(monkeypatch):
 
     from synthetic_panadapter import app, radio_client
 
+    def tune(khz, nr, port):
+        assert port != radio_client.TUNE_PORT, "a test tried to tune the user's radio"
+        radio_client.tune(khz, nr, port)
+
+    monkeypatch.setattr(app, "tune_radio", tune)
+
     monkeypatch.setattr(app, "RadioListener", lambda q, port: radio_client.RadioListener(
         q, 0 if port == radio_client.PORT else port))

@@ -212,6 +212,10 @@ class SpottersWindow(tk.Toplevel):
         self.radio_box = ttk.Checkbutton(row, text="Show radio frequency", variable=self.radio_var,
                                          style="Radio.TCheckbutton", command=self._radio_picked)
         self.radio_box.pack(side="left")
+        self.tune_var = tk.BooleanVar(self)
+        self.tune_box = ttk.Checkbutton(row, text="Click to tune", variable=self.tune_var,
+                                        style="Radio.TCheckbutton", command=self._tune_picked)
+        self.tune_box.pack(side="left", padx=(12, 0))
         self.radio_text = ttk.Label(row, style="Small.TLabel")
         self.radio_text.pack(side="left", padx=(12, 0))
 
@@ -219,9 +223,15 @@ class SpottersWindow(tk.Toplevel):
         if not self.app.set_radio(self.radio_var.get()):
             self._say("The radio choice is in use, but could not be saved for the next start.", error=True)
 
+    def _tune_picked(self) -> None:
+        if not self.app.set_click_tune(self.tune_var.get()):
+            self._say("The tuning choice is in use, but could not be saved for the next start.", error=True)
+
     def show_radio(self) -> None:
         app, port = self.app, self.app.cfg.radio_port
         self.radio_var.set(app.cfg.radio)
+        self.tune_var.set(app.cfg.click_tune)
+        self.tune_box.state(["!disabled" if app.cfg.radio else "disabled"])     # needs N1MM's reports
         if not app.cfg.radio:
             text = ""
         elif app.tuned:
