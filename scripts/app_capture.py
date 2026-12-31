@@ -55,9 +55,10 @@ def main(argv=None) -> int:
         from synthetic_panadapter.sim.pota_sim import PotaSim
         cl, po = ArClusterSim(rate=20, loop=True).start(), PotaSim(restamp=True).start()
         sims = [cl, po]
-        app = App(root, Config(login=SIM_LOGIN, sim=True), ("127.0.0.1", cl.port), po.url)
+        app = App(root, Config(login=SIM_LOGIN, sim=True, radio=False), ("127.0.0.1", cl.port), po.url)
     title = f"DX Spotter capture {os.getpid()}"     # a running app has the plain title
     root.title(title)
+    root.geometry("+20+20")     # Windows may place it partly off the screen, which captures as black
     app.start()
     t0 = time.monotonic()
     try:

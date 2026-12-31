@@ -8,7 +8,9 @@ second for fading); all network I/O runs in worker threads.
 from __future__ import annotations
 
 import queue
+import socket
 import sys
+import time
 import tkinter as tk
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -24,11 +26,12 @@ from .fade import FADE_DEFAULT, FADE_MAX, FADE_MIN, blend, clamp_fade, held_opac
 from .filtering import SpotStore
 from .layout import Scale, place_labels, ticks
 from .pota_client import PotaPoller
+from .radio_client import STALE_S, RadioListener, Tuned
 from .settings import BW_KHZ_RANGE, CENTER_MHZ_RANGE
 from .spotter_search import freshness
 from .spotters_window import SpottersWindow, style_spotters
 from .theme import (
-    BG, CANVAS_BG, CANVAS_BORDER, FIELD_BORDER, AXIS, AXIS_DOT, MUTED, INK, TEAL, RBN_TEXT,
+    BG, CANVAS_BG, CANVAS_BORDER, FIELD_BORDER, AXIS, AXIS_DOT, MUTED, INK, TEAL, RADIO, RBN_TEXT,
     POTA_TEXT, TICK_TEXT, STATUS, FONT_HEADING, FONT_READOUT, FONT_UNIT, FONT_LABEL, FONT_FIELD,
     FONT_SOURCE, FONT_TICK,
 )
@@ -67,7 +70,7 @@ G = {
 LABEL_H = 28                  # callsign row pitch (screenshot: KI5O/KI5OEZ/K4FT/NN0D 28 px apart)
 AXIS_X = 59                   # client x 70
 TOP_PAD, BOTTOM_PAD = 17, 15  # end ticks at client y 255 and 1354 (canvas y 17, h − 15)
-RIGHT_SCALE_INSET = 7         # right scale dots at client x 358 (canvas x 347 of 353)
+RIGHT_SCALE_INSET = 12        # 5 px more than the screenshot: room for the radio pointer
 
 
 def screen_area(root: tk.Tk) -> tuple[int, int, int, int]:
@@ -138,6 +141,10 @@ class App:
         self.drawn: list[Drawn] = []
         self.item_call: dict[int, str] = {}
         self.copied: str | None = None
+        self.radio: RadioListener | None = None
+        self.radio_state = "waiting"            # "waiting", "tuned", "lost" (N1MM has no radio) or "blocked"
+        self.tuned: Tuned | None = None         # None: unknown, or too old to show
+        self._tuned_at = 0.0
         self._build()
         self.cluster = self.pota = None
         if connect:
@@ -230,7 +237,8 @@ class App:
         self.dots["pota"] = self._dot(r)
         self.dots["pota"][0].place(**G["dot_r"])
         ttk.Label(r, text="RBN", foreground=INK, font=FONT_SOURCE).place(**G["rbn"])
-        ttk.Label(r, text="kHz", foreground=MUTED, font=FONT_TICK).place(**G["khz"])
+        self.khz_label = ttk.Label(r, text="kHz", foreground=MUTED, font=FONT_TICK)
+        self.khz_label.place(**G["khz"])
         ttk.Label(r, text="POTA", foreground=TEAL, font=FONT_SOURCE).place(**G["pota"])
 
         self.canvas = tk.Canvas(r, bg=CANVAS_BG, highlightthickness=1, highlightbackground=CANVAS_BORDER,
@@ -290,6 +298,7 @@ class App:
             "spotters": self.spotters_var.get(), "fade_min": self.fade_min,
             "local": self.cfg.local, "regional_only": self.cfg.regional_only,
             "bands": self.cfg.bands, "cluster": self.cfg.cluster, "locations": self.cfg.locations,
+            "radio": self.cfg.radio, "radio_port": self.cfg.radio_port,
             "window": {"w": r.winfo_width(), "h": r.winfo_height(), "x": r.winfo_x(), "y": r.winfo_y()},
         }
         vals |= {k: getattr(self.cfg, k) for k in ("added", "removed") if getattr(self.cfg, k)}
@@ -375,6 +384,7 @@ class App:
     # --- data ------------------------------------------------------------------------
     def start(self) -> None:
         if self.cluster:
+            self.set_radio(self.cfg.radio)
             self.pota.start()
             if self.cfg.login:
                 self.cluster.start()
@@ -389,6 +399,29 @@ class App:
         if self.cluster:
             self.cluster.stop()
             self.pota.stop()
+        if self.radio:
+            self.radio.stop()
+
+    # --- radio -----------------------------------------------------------------------
+    def set_radio(self, on: bool) -> bool:
+        """Listen for the radio's frequency, or stop. False if the choice could not be saved."""
+        changed = on != self.cfg.radio
+        self.cfg.radio = on
+        if self.radio:
+            self.radio.stop()
+            self.radio = None
+        self._set_tuned("waiting", None)
+        if on and self.cluster:
+            self.radio = RadioListener(self.q, self.cfg.radio_port)
+            self.radio.start()
+        return self._save() if changed else True
+
+    def _set_tuned(self, state: str, tuned: Tuned | None) -> None:
+        self.radio_state, self.tuned, self._tuned_at = state, tuned, time.monotonic()
+        self.khz_label.configure(text=f"{tuned.khz:,.2f} kHz" if tuned else "kHz",
+                                 foreground=RADIO if tuned else MUTED, font=FONT_SOURCE if tuned else FONT_TICK)
+        if self.spotters_window:
+            self.spotters_window.show_radio()
 
     def _set_rbn_status(self, status: str, reason: str | None = None) -> None:
         """The reason stays through later attempts, so there is time to read it."""
@@ -407,6 +440,11 @@ class App:
                 if src == "spotters":
                     if self.spotters_window:
                         self.spotters_window.handle(status, payload)
+                elif src == "radio":
+                    if self.radio:              # not a late message after it was turned off
+                        state = {"ready": "waiting", "blocked": "blocked"}.get(status, "tuned" if payload else "lost")
+                        self._set_tuned(state, payload)
+                        changed = True
                 elif status in STATUS:
                     if src == "rbn":
                         self._set_rbn_status(status, payload if status == "down" else None)
@@ -439,6 +477,8 @@ class App:
         self.root.after(3_600_000, self._due_loop)
 
     def _tick_loop(self) -> None:
+        if self.tuned and time.monotonic() - self._tuned_at > STALE_S:
+            self._set_tuned("waiting", None)    # never show an old frequency as current
         self.redraw()
         if self.spotters_window:
             self.spotters_window.show_activity()
@@ -483,9 +523,30 @@ class App:
             y = sc.y(f)
             cv.create_line(AXIS_X + 2, y, AXIS_X + 6, y, fill=AXIS, tags=("minor",))
             cv.create_line(xr - 8, y, xr - 1, y, fill=AXIS, tags=("rtick",))
+        if self.tuned:
+            self._radio_marker(sc, xr)
         rbn, pota = self.visible()
         self._column(rbn, "rbn", RBN_TEXT, AXIS_X, +1, sc, now, fade, font_call)
         self._column(pota, "pota", POTA_TEXT, xr, -1, sc, now, fade, font_call)
+
+    def _radio_marker(self, sc: Scale, xr: float) -> None:
+        """A pointer on each scale, from the outside, clear of the callsigns and of the
+        frequencies on the left. Drawn first, so spot dots stay visible on top. Hollow: the
+        transmit frequency when split. Off the map: an arrow at that end."""
+        cv, t = self.canvas, self.tuned
+        for khz, fill in ((t.tx_khz, CANVAS_BG), (t.khz, RADIO)):
+            if khz is None:
+                continue
+            if sc.contains(khz):
+                y = sc.y(khz)
+                for x, out in ((AXIS_X, -1), (xr, +1)):
+                    tip, back = x - out * 6, x + out * 10
+                    cv.create_polygon(tip, y, back, y - 9, back, y + 9, fill=fill, outline=RADIO, tags=("radio",))
+            elif khz == t.khz:
+                up = sc.y(khz) < sc.y_top
+                y, d = (3, 9) if up else (sc.y_bottom + 13, -9)
+                cv.create_polygon(AXIS_X, y, AXIS_X - 6, y + d, AXIS_X + 6, y + d, fill=RADIO, outline=RADIO,
+                                  tags=("radio", "radio_off_map"))
 
     def _column(self, spots, source, color, x_scale, direction, sc, now, fade, font) -> None:
         cv = self.canvas
@@ -547,8 +608,14 @@ def main(argv: list[str] | None = None) -> int:
     if cfg.sim:
         from synthetic_panadapter.sim.arcluster_sim import ArClusterSim
         from synthetic_panadapter.sim.pota_sim import PotaSim
+        from synthetic_panadapter.sim.radio_sim import RadioSim
         a, p = ArClusterSim(rate=2, loop=True).start(), PotaSim(restamp=True).start()
-        sims = [a, p]
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.bind(("127.0.0.1", 0))
+            cfg.radio_port = s.getsockname()[1]     # a free port: N1MM's is left to the real app
+        n = RadioSim(cfg.radio_port)
+        n.start()
+        sims = [a, p, n]
         cluster_addr, pota_url = ("127.0.0.1", a.port), p.url
     app = App(root, cfg, cluster_addr, pota_url, saved=saved, settings_file=path)
     if not cfg.sim:
