@@ -227,6 +227,17 @@ def test_frequency_fits_between_the_column_heads(app, width):
     assert rbn.winfo_x() + rbn.winfo_width() <= k.winfo_x() and k.winfo_x() + k.winfo_width() <= pota.winfo_x()
 
 
+def test_radio_choice_is_visible_on_a_768_px_screen(app, monkeypatch):
+    monkeypatch.setattr(tk.Misc, "winfo_screenheight", lambda self: 768)
+    app.open_spotters()
+    w = app.spotters_window
+    app.root.update()
+    title_bar = 32
+    assert w.winfo_reqheight() + title_bar <= 768
+    row = w.radio_box.master
+    assert row.winfo_ismapped() and row.winfo_y() + row.winfo_height() <= w.winfo_height()
+
+
 def test_messages_do_not_resize_the_window(app):
     app.open_spotters()
     w = app.spotters_window

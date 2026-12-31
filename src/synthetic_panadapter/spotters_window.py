@@ -299,7 +299,7 @@ class SpottersWindow(tk.Toplevel):
             for c in cfg.removed:
                 t.insert("", "end", iid=c, text=f"  {c}", tags=("removed",))
         n = len(t.get_children())
-        room = max(6, (self.winfo_screenheight() - 725) // ROW_HEIGHT)      # the rest of the window needs 725 px
+        room = max(3, (self.winfo_screenheight() - 725) // ROW_HEIGHT)      # 725: all but the list; 3 fit 768
         rows = min(n, MAX_ROWS, room)
         t.configure(height=rows)
         self.scroll.pack_forget()
